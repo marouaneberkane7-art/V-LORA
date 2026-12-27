@@ -753,14 +753,8 @@
           </tr>`;
       }).join('') || '<tr><td colspan="7">لا توجد طلبيات.</td></tr>';
     };
+    const { data: sess } = await sb.auth.getSession();
+    if (sess?.session) showApp();
+    else openShop();
 
-    const params = new URLSearchParams(location.search);
-    if (params.get('shop') === '1') {
-      openShop();
-    } else {
-      const { data: sess } = await sb.auth.getSession();
-      if (sess?.session) showApp();
-    }
-  </script>
-</body>
-</html>
+     
