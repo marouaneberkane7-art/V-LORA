@@ -349,6 +349,7 @@
 </html>
 <script>
   (() => {
+    const WA_PHONE = '213666521318';
     const params = new URLSearchParams(location.search);
     const isShopOnly = params.get('view') === 'shop' || location.hash === '#shop';
 
@@ -375,6 +376,89 @@
       if (error) return alert(error.message);
       if (typeof loadProducts === 'function') loadProducts();
       if (typeof loadAdminProducts === 'function') loadAdminProducts();
+      ensureAdminDeleteList(true);
     };
+
+    const ensureAdminDeleteList = async (force = false) => {
+      const panel = document.querySelector('#adminPanel, #adminSection, .admin-panel');
+      if (!panel) return;
+      if (!document.getElementById('veloraAdminProducts')) {
+        const box = document.createElement('div');
+        box.id = 'veloraAdminProducts';
+        box.style.marginTop = '16px';
+        box.innerHTML = '<h4>المنتجات المنشورة (حذف)</h4><div id="veloraAdminProductsList"></div>';
+        panel.appendChild(box);
+      }
+      const list = document.getElementById('veloraAdminProductsList');
+      if (!list || (list.dataset.loaded && !force) || typeof sb === 'undefined') return;
+      const { data } = await sb.from('produits').select('id,nom,stock,prix').order('id', { ascending: false });
+      list.dataset.loaded = '1';
+      list.innerHTML = (data || []).map(p => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eee">
+          <span>${p.nom || ''} — ${p.prix || 0} دج (${p.stock ?? 0})</span>
+          <button onclick="deleteProduct('${p.id}')">حذف</button>
+        </div>
+      `).join('');
+    };
+
+    const ensureOrderFormFields = () => {
+      const modal = document.getElementById('modal');
+      if (!modal || document.getElementById('veloraOrderExtra')) return;
+
+      const extra = document.createElement('div');
+      extra.id = 'veloraOrderExtra';
+      extra.style.cssText = 'display:grid;gap:8px;margin-top:10px';
+      extra.innerHTML = `
+        <input id="ordName" placeholder="الاسم الكامل">
+        <input id="ordPhone" placeholder="رقم الهاتف">
+        <input id="ordWilaya" placeholder="الولاية / العنوان">
+        <input id="ordColor" placeholder="اللون">
+        <input id="ordSize" placeholder="المقاس (S,M,L,XL)">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span>الكمية:</span>
+          <button type="button" id="qtyMinus">-</button>
+          <span id="qtyVal">1</span>
+          <button type="button" id="qtyPlus">+</button>
+        </div>
+        <button type="button" id="sendWaOrder">إرسال الطلب عبر واتساب</button>
+      `;
+      modal.appendChild(extra);
+
+      let qty = 1;
+      const qtyVal = document.getElementById('qtyVal');
+      document.getElementById('qtyMinus').onclick = () => { qty = Math.max(1, qty - 1); qtyVal.textContent = qty; };
+      document.getElementById('qtyPlus').onclick = () => { qty += 1; qtyVal.textContent = qty; };
+
+      document.getElementById('sendWaOrder').onclick = () => {
+        const title = modal.querySelector('h3')?.textContent?.trim() || 'منتج';
+        const msg = [
+          `طلب جديد: ${title}`,
+          `الاسم: ${document.getElementById('ordName').value}`,
+          `الهاتف: ${document.getElementById('ordPhone').value}`,
+          `العنوان: ${document.getElementById('ordWilaya').value}`,
+          `اللون: ${document.getElementById('ordColor').value}`,
+          `المقاس: ${document.getElementById('ordSize').value}`,
+          `الكمية: ${qty}`
+        ].join('\n');
+        window.open(`https://wa.me/${WA_PHONE}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      };
+    };
+
+    const ensureContactBar = () => {
+      if (document.getElementById('veloraContactBar')) return;
+      const bar = document.createElement('div');
+      bar.id = 'veloraContactBar';
+      bar.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:999;display:flex;gap:8px';
+      bar.innerHTML = `<a href="https://wa.me/${WA_PHONE}" target="_blank" rel="noopener" style="padding:10px 14px;border-radius:999px;background:#111;color:#fff;text-decoration:none">تواصل معنا</a>`;
+      document.body.appendChild(bar);
+    };
+
+    setTimeout(() => {
+      ensureAdminDeleteList();
+      ensureOrderFormFields();
+      ensureContactBar();
+    }, 800);
   })();
 </script>
+
+  
