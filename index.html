@@ -3,124 +3,122 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>VÉLORA — عطور وملابس</title>
+  <title>VÉLORA — متجر إلكتروني</title>
   <style>
-    :root{--bg:#0b0c10;--panel:#14161c;--card:#191c24;--accent:#7c3aed;--gold:#d4af37;--text:#f5f6f8;--muted:#9aa1b2;--border:rgba(255,255,255,.12)}
+    :root{
+      --bg:#0c0d12;--surface:#13151d;--card:#181b25;--border:rgba(255,255,255,.1);
+      --brand:#7c3aed;--brand2:#16a34a;--gold:#d4af37;--text:#f5f6fa;--muted:#9aa1b2
+    }
     *{box-sizing:border-box}
-    body{margin:0;font-family:system-ui,-apple-system,sans-serif;color:var(--text);
-      background:radial-gradient(900px 500px at 85% -10%,rgba(124,58,237,.22),transparent 60%),
-                 radial-gradient(700px 450px at 10% 10%,rgba(212,175,55,.14),transparent 55%),var(--bg);min-height:100vh}
-    header{position:sticky;top:0;z-index:10;backdrop-filter:blur(12px);background:rgba(11,12,16,.86);
+    body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    header{position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);background:rgba(12,13,18,.9);
       border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-    .brand{font-weight:800;letter-spacing:1.2px;font-size:19px;color:var(--gold)}
-    .filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-    .chip{border:1px solid var(--border);background:var(--panel);color:var(--text);padding:7px 12px;border-radius:999px;cursor:pointer;font-size:13px}
-    .chip.active{background:var(--accent);border-color:var(--accent);font-weight:700}
-    main{max-width:1140px;margin:0 auto;padding:18px 14px 110px}
-    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+    .logo{font-weight:900;font-size:19px;letter-spacing:1px;color:var(--gold)}
+    .row-chips{display:flex;gap:6px;flex-wrap:wrap}
+    .chip{border:1px solid var(--border);background:var(--surface);color:var(--text);padding:7px 12px;border-radius:999px;cursor:pointer;font-size:13px}
+    .chip.active{background:var(--brand);border-color:var(--brand);font-weight:700}
+    main{max-width:1120px;margin:0 auto;padding:16px 14px 112px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
     .card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;position:relative}
-    .badge{position:absolute;top:10px;right:10px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px}
-    .thumb{width:100%;height:195px;object-fit:cover;background:#0f1116;cursor:pointer}
-    .body{padding:13px;display:flex;flex-direction:column;gap:6px;flex:1}
-    .meta{color:var(--muted);font-size:12px}
+    .badge{position:absolute;top:10px;right:10px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px}
+    .thumb{width:100%;height:190px;object-fit:cover;background:#0f1117;cursor:pointer}
+    .body{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+    .muted{color:var(--muted);font-size:12px}
     .price{font-weight:800;color:var(--gold);font-size:16px}
-    .old-price{color:var(--muted);text-decoration:line-through;font-size:13px;margin-right:6px}
-    .btn{margin-top:auto;padding:10px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:700;background:var(--accent);color:#fff}
+    .old{color:var(--muted);text-decoration:line-through;font-size:12px;margin-right:6px}
+    .btn{margin-top:auto;padding:10px 12px;border-radius:11px;border:0;background:var(--brand);color:#fff;font-weight:700;cursor:pointer}
     .btn:disabled{opacity:.45;cursor:not-allowed}
-    .panel{margin-top:24px;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:16px}
-    .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px}
-    input,select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:#0e1015;color:var(--text)}
-    .pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-    .pill{padding:7px 12px;border-radius:10px;border:1px solid var(--border);background:#0e1015;color:var(--text);cursor:pointer;font-size:13px}
-    .pill.active{border-color:var(--accent);background:rgba(124,58,237,.25);font-weight:700}
+    .box{margin-top:18px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px}
+    .grid-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-top:10px}
+    input,select{width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--border);background:#0c0e14;color:var(--text)}
     .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-    .mode-btn{padding:11px;border-radius:12px;border:1px solid var(--border);background:#0e1015;color:var(--text);cursor:pointer;font-weight:700}
-    .mode-btn.active{border-color:var(--accent);background:rgba(124,58,237,.25)}
-    .summary{margin-top:12px;padding:12px;border-radius:12px;background:#0f1116;border:1px solid var(--border);display:grid;gap:4px;font-size:14px}
-    .submit{margin-top:12px;width:100%;background:var(--accent);color:#fff;padding:12px 16px;border-radius:12px;border:0;font-weight:700;cursor:pointer}
+    .mode{padding:11px;border-radius:12px;border:1px solid var(--border);background:#0c0e14;color:var(--text);font-weight:700;cursor:pointer}
+    .mode.active{border-color:var(--brand);background:rgba(124,58,237,.22)}
+    .summary{margin-top:12px;padding:12px;border-radius:12px;background:#0c0e14;border:1px solid var(--border);display:grid;gap:4px;font-size:14px}
+    .submit{margin-top:12px;width:100%;padding:12px;border-radius:12px;border:0;background:var(--brand);color:#fff;font-weight:800;cursor:pointer}
     .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
-    .stat{background:#0f1116;border:1px solid var(--border);border-radius:12px;padding:12px}
-    .modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:14px;z-index:40}
+    .stat{background:#0c0e14;border:1px solid var(--border);border-radius:12px;padding:12px}
+    .pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .pill{padding:7px 12px;border-radius:10px;border:1px solid var(--border);background:#0c0e14;color:var(--text);cursor:pointer;font-size:13px}
+    .pill.active{border-color:var(--brand);background:rgba(124,58,237,.25);font-weight:700}
+    .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .thumbs img{width:56px;height:56px;object-fit:cover;border-radius:9px;border:1px solid var(--border);cursor:pointer}
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
     .modal.open{display:flex}
-    .modal-box{background:var(--card);border:1px solid var(--border);border-radius:18px;max-width:520px;width:100%;padding:16px;max-height:90vh;overflow:auto}
-    .thumbs{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-    .thumbs img{width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer}
-    .fab{position:fixed;left:14px;right:14px;bottom:14px;z-index:20;max-width:520px;margin:0 auto;
-      display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:999px;
-      border:1px solid rgba(124,58,237,.6);background:rgba(20,22,28,.96);color:var(--text);cursor:pointer;font-weight:700}
-    .fab span:last-child{background:var(--accent);padding:6px 12px;border-radius:999px;font-size:13px}
+    .modal-card{background:var(--card);border:1px solid var(--border);border-radius:18px;max-width:520px;width:100%;padding:16px;max-height:90vh;overflow:auto}
+    .tbl-wrap{overflow-x:auto;margin-top:10px;border-radius:12px;border:1px solid var(--border)}
+    table.tbl{width:100%;border-collapse:collapse;min-width:680px;font-size:13px}
+    .tbl th,.tbl td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+    .tbl th{background:#0c0e14;color:var(--gold)}
+    .prod-row{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#0c0e14;border:1px solid var(--border);border-radius:12px;padding:10px;margin-top:8px}
+    .mini{padding:6px 10px;border-radius:8px;border:0;color:#fff;font-weight:700;cursor:pointer;font-size:12px}
     .hidden{display:none}
-    .tbl-wrap{overflow-x:auto;margin-top:12px;border-radius:12px;border:1px solid var(--border)}
-    table.tbl{width:100%;border-collapse:collapse;min-width:660px;font-size:13px}
-    .tbl th,.tbl td{padding:9px 11px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
-    .tbl th{background:#0f1116;color:var(--gold)}
-    .prod-row{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--border);border-radius:12px;padding:10px;margin-top:8px;background:#0f1116}
-    .mini-btn{padding:6px 10px;border-radius:8px;border:0;color:#fff;cursor:pointer;font-size:12px;font-weight:700}
-    .wa-fab{position:fixed;left:14px;bottom:70px;z-index:21;background:#16a34a;color:#fff;padding:10px 14px;border-radius:999px;text-decoration:none;font-weight:700}
+    .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(12,13,18,.96);border-top:1px solid var(--border);
+      display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px}
+    .bottom-nav button{padding:10px;border-radius:12px;border:0;background:var(--surface);color:var(--text);font-weight:800;cursor:pointer}
+    .bottom-nav button.active{background:var(--brand)}
+    .wa-fab{position:fixed;left:14px;bottom:68px;z-index:35;background:var(--brand2);color:#fff;padding:10px 14px;border-radius:999px;text-decoration:none;font-weight:800}
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">VÉLORA</div>
-    <div class="filters">
-      <div id="filters" style="display:flex;gap:6px;flex-wrap:wrap">
+    <div class="logo">VÉLORA</div>
+    <div class="row-chips">
+      <div id="filters" class="row-chips">
         <button class="chip active" data-type="all">الكل</button>
         <button class="chip" data-type="parfum">عطور</button>
         <button class="chip" data-type="vetement">ملابس</button>
       </div>
+      <button class="chip" onclick="openStoreHome()">المتجر</button>
       <button class="chip" onclick="toggleAdmin()">لوحة المدير</button>
     </div>
   </header>
 
   <main>
-    <section id="products" class="grid">جاري التحميل...</section>
+    <section id="storeView">
+      <section id="products" class="grid">جاري التحميل...</section>
 
-    <section class="panel" id="cartSection">
-      <h2 style="margin:0 0 8px">السلة وإتمام الطلب</h2>
-      <div id="cartItems" class="meta">السلة فارغة</div>
-      <div class="row">
-        <input id="nom" placeholder="الاسم واللقب" />
-        <input id="tel" placeholder="رقم الهاتف (مثال: 05XXXXXXXX)" />
-        <select id="wilaya" onchange="renderTotals()"></select>
-        <input id="commune" placeholder="البلدية" />
-        <input id="adresse" placeholder="العنوان التفصيلي" />
-      </div>
-      <div class="mode-grid">
-        <button type="button" class="mode-btn active" id="mDom" onclick="setMode('domicile')">Domicile (منزل)</button>
-        <button type="button" class="mode-btn" id="mBur" onclick="setMode('bureau')">Point de retrait (مكتب)</button>
-      </div>
-      <div class="summary">
-        <div>المنتجات: <b id="subTotal">0 دج</b></div>
-        <div>التوصيل (Noest Express): <b id="shipFee">0 دج</b></div>
-        <div>المجموع النهائي: <b id="grandTotal" style="color:var(--gold)">0 دج</b></div>
-      </div>
-      <button class="submit" id="submitBtn" onclick="checkout()">تأكيد الطلب — 0 دج</button>
-      <div id="msg" class="meta" style="color:var(--gold);margin-top:8px"></div>
+      <section class="box" id="cartSection">
+        <h2 style="margin:0 0 8px">السلة وإتمام الطلب</h2>
+        <div id="cartItems" class="muted">السلة فارغة</div>
+        <div class="grid-in">
+          <input id="nom" placeholder="الاسم واللقب" />
+          <input id="tel" placeholder="رقم الهاتف (مثال: 05XXXXXXXX)" />
+          <select id="wilaya" onchange="renderTotals()"></select>
+          <input id="commune" placeholder="البلدية" />
+          <input id="adresse" placeholder="العنوان التفصيلي" />
+        </div>
+        <div class="mode-grid">
+          <button type="button" class="mode active" id="mDom" onclick="setMode('domicile')">Domicile (منزل)</button>
+          <button type="button" class="mode" id="mBur" onclick="setMode('bureau')">Point de retrait (مكتب)</button>
+        </div>
+        <div class="summary">
+          <div>المنتجات: <b id="subTotal">0 دج</b></div>
+          <div>التوصيل (Noest Express): <b id="shipFee">0 دج</b></div>
+          <div>المجموع النهائي: <b id="grandTotal" style="color:var(--gold)">0 دج</b></div>
+        </div>
+        <button class="submit" id="submitBtn" onclick="checkout()">تأكيد الطلب — 0 دج</button>
+        <div id="msg" class="muted" style="color:var(--gold);margin-top:8px"></div>
+      </section>
     </section>
 
-    <section class="panel hidden" id="adminSection">
+    <section class="box hidden" id="adminSection">
       <h2 style="margin:0 0 8px">لوحة المدير</h2>
-      <div id="loginBox" class="row">
+      <div id="loginBox" class="grid-in">
         <input id="admEmail" type="email" placeholder="البريد الإلكتروني" />
         <input id="admPass" type="password" placeholder="كلمة المرور" />
         <button class="submit" onclick="adminLogin()">دخول</button>
       </div>
 
       <div id="adminPanel" class="hidden">
-        <div class="pill-row" style="margin-bottom:12px">
-          <button type="button" class="pill active" id="tabAddBtn" onclick="switchAdminTab('add')">إضافة منتج</button>
-          <button type="button" class="pill" id="tabProdsBtn" onclick="switchAdminTab('prods')">المنتجات</button>
-          <button type="button" class="pill" id="tabOrdersBtn" onclick="switchAdminTab('orders')">الطلبيات</button>
-        </div>
-
-        <div id="admTabAdd">
+        <div id="admTab1">
           <div class="stats">
-            <div class="stat"><div class="meta">إجمالي الطلبات</div><b id="stCount">0</b></div>
-            <div class="stat"><div class="meta">المؤكدة / المسلمة</div><b id="stDone">0</b></div>
-            <div class="stat"><div class="meta">إجمالي المبيعات</div><b id="stSales">0 دج</b></div>
+            <div class="stat"><div class="muted">إجمالي الطلبات</div><b id="stCount">0</b></div>
+            <div class="stat"><div class="muted">المؤكدة / المسلمة</div><b id="stDone">0</b></div>
+            <div class="stat"><div class="muted">إجمالي المبيعات</div><b id="stSales">0 دج</b></div>
           </div>
-          <h3 style="margin:14px 0 6px">إضافة منتج</h3>
-          <div class="row">
+          <h3 style="margin:14px 0 6px">1. إضافة منتج</h3>
+          <div class="grid-in">
             <select id="pType"><option value="vetement">ملابس</option><option value="parfum">عطور</option></select>
             <input id="pNom" placeholder="اسم المنتج" />
             <input id="pMarque" placeholder="الماركة" />
@@ -134,14 +132,16 @@
             <input id="pFiles" type="file" accept="image/*" multiple onchange="uploadFiles(this.files)" />
           </div>
           <button class="submit" onclick="addProduct()">نشر المنتج</button>
-          <div id="adminMsg" class="meta" style="color:var(--gold);margin-top:8px"></div>
+          <div id="adminMsg" class="muted" style="color:var(--gold);margin-top:8px"></div>
         </div>
 
-        <div id="admTabProds" class="hidden">
+        <div id="admTab2" class="hidden">
+          <h3 style="margin:0 0 8px">2. المنتجات (تعديل / حذف)</h3>
           <div id="adminProductsList"></div>
         </div>
 
-        <div id="admTabOrders" class="hidden">
+        <div id="admTab3" class="hidden">
+          <h3 style="margin:0 0 8px">3. الطلبيات</h3>
           <div class="tbl-wrap">
             <table class="tbl">
               <thead>
@@ -158,15 +158,16 @@
   </main>
 
   <div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
-    <div class="modal-box" id="modalBox"></div>
+    <div class="modal-card" id="modalBox"></div>
   </div>
 
   <a class="wa-fab" href="https://wa.me/213666521318" target="_blank" rel="noopener">تواصل معنا</a>
 
-  <button class="fab" type="button" onclick="scrollToCart()">
-    <span id="fabSummary">السلة: 0 منتج • 0 دج</span>
-    <span>إتمام الطلب</span>
-  </button>
+  <nav class="bottom-nav hidden" id="adminNav">
+    <button type="button" class="active" id="nav1" onclick="switchTab(1)">1. إضافة منتج</button>
+    <button type="button" id="nav2" onclick="switchTab(2)">2. المنتجات</button>
+    <button type="button" id="nav3" onclick="switchTab(3)">3. الطلبيات</button>
+  </nav>
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -175,23 +176,40 @@
     const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let allProducts = [], wilayas = [], activeType = 'all', mode = 'domicile', cart = [];
-    let selSize = '', selColor = '';
+    let selSize = '', selColor = '', isAuthed = false;
     const fmt = n => new Intl.NumberFormat('fr-DZ').format(n || 0) + ' دج';
 
-    window.scrollToCart = () => document.getElementById('cartSection').scrollIntoView({ behavior: 'smooth' });
-    window.toggleAdmin = () => document.getElementById('adminSection').classList.toggle('hidden');
-    window.closeModal = () => document.getElementById('modal').classList.remove('open');
-
-    window.switchAdminTab = tab => {
-      document.getElementById('admTabAdd').classList.toggle('hidden', tab !== 'add');
-      document.getElementById('admTabProds').classList.toggle('hidden', tab !== 'prods');
-      document.getElementById('admTabOrders').classList.toggle('hidden', tab !== 'orders');
-      document.getElementById('tabAddBtn').classList.toggle('active', tab === 'add');
-      document.getElementById('tabProdsBtn').classList.toggle('active', tab === 'prods');
-      document.getElementById('tabOrdersBtn').classList.toggle('active', tab === 'orders');
-      if (tab === 'prods') loadAdminProducts();
-      if (tab === 'orders') loadOrders();
+    const syncNav = () => {
+      const adminOpen = !document.getElementById('adminSection').classList.contains('hidden');
+      document.getElementById('adminNav').classList.toggle('hidden', !(adminOpen && isAuthed));
     };
+
+    window.openStoreHome = () => {
+      document.getElementById('adminSection').classList.add('hidden');
+      document.getElementById('storeView').classList.remove('hidden');
+      syncNav();
+    };
+
+    window.toggleAdmin = () => {
+      const sec = document.getElementById('adminSection');
+      const nextHidden = !sec.classList.contains('hidden');
+      sec.classList.toggle('hidden', nextHidden);
+      document.getElementById('storeView').classList.toggle('hidden', !nextHidden);
+      syncNav();
+    };
+
+    window.switchTab = n => {
+      document.getElementById('admTab1').classList.toggle('hidden', n !== 1);
+      document.getElementById('admTab2').classList.toggle('hidden', n !== 2);
+      document.getElementById('admTab3').classList.toggle('hidden', n !== 3);
+      document.getElementById('nav1').classList.toggle('active', n === 1);
+      document.getElementById('nav2').classList.toggle('active', n === 2);
+      document.getElementById('nav3').classList.toggle('active', n === 3);
+      if (n === 2) loadAdminProducts();
+      if (n === 3) loadOrders();
+    };
+
+    window.closeModal = () => document.getElementById('modal').classList.remove('open');
 
     window.setMode = m => {
       mode = m;
@@ -212,9 +230,9 @@
     function renderProducts() {
       const list = activeType === 'all' ? allProducts : allProducts.filter(p => p.type_produit === activeType);
       const box = document.getElementById('products');
-      if (!list.length) { box.innerHTML = '<p class="meta">لا توجد منتجات منشورة بعد.</p>'; return; }
+      if (!list.length) { box.innerHTML = '<p class="muted">لا توجد منتجات منشورة بعد.</p>'; return; }
       box.innerHTML = list.map(p => {
-        const img = (p.photos && p.photos[0]) || 'https://placehold.co/600x400/14161c/d4af37?text=VELORA';
+        const img = (p.photos && p.photos[0]) || 'https://placehold.co/600x400/181b25/d4af37?text=VELORA';
         const out = p.stock < 1;
         return `
           <article class="card">
@@ -222,8 +240,8 @@
             <img class="thumb" src="${img}" alt="${p.nom}" loading="lazy" onclick="openProduct('${p.id}')" />
             <div class="body">
               <b onclick="openProduct('${p.id}')" style="cursor:pointer">${p.nom}</b>
-              <div class="meta">${p.marque || ''} • ${p.categorie || ''} • المخزون: ${p.stock ?? 0}</div>
-              <div class="price">${fmt(p.prix)}${p.description && !isNaN(Number(p.description)) ? `<span class="old-price">${fmt(Number(p.description))}</span>` : ''}</div>
+              <div class="muted">${p.marque || ''} • ${p.categorie || ''} • المخزون: ${p.stock ?? 0}</div>
+              <div class="price">${fmt(p.prix)}${p.description && !isNaN(Number(p.description)) ? `<span class="old">${fmt(Number(p.description))}</span>` : ''}</div>
               <button class="btn" ${out ? 'disabled' : ''} onclick="openProduct('${p.id}')">${out ? 'Épuisé' : 'اشتري الآن'}</button>
             </div>
           </article>`;
@@ -233,7 +251,7 @@
     window.openProduct = id => {
       const p = allProducts.find(x => x.id === id);
       if (!p) return;
-      const photos = (p.photos && p.photos.length) ? p.photos : ['https://placehold.co/600x400/14161c/d4af37?text=VELORA'];
+      const photos = (p.photos && p.photos.length) ? p.photos : ['https://placehold.co/600x400/181b25/d4af37?text=VELORA'];
       const sizes = (p.taille || 'S,M,L,XL').split(',').map(s => s.trim()).filter(Boolean);
       const colors = (p.couleur || 'أسود,أبيض').split(',').map(s => s.trim()).filter(Boolean);
       selSize = sizes[0] || '';
@@ -244,13 +262,13 @@
           <h3 style="margin:0">${p.nom}</h3>
           <button class="chip" onclick="closeModal()">✕</button>
         </div>
-        <img id="mImg" class="thumb" style="height:260px;margin-top:10px;border-radius:12px" src="${photos[0]}" />
+        <img id="mImg" class="thumb" style="height:250px;margin-top:10px;border-radius:12px" src="${photos[0]}" />
         <div class="thumbs">${photos.map((u, i) => `<img src="${u}" title="${colors[i] || ''}" onclick="document.getElementById('mImg').src='${u}'" />`).join('')}</div>
         <div class="price" style="margin-top:10px">${fmt(p.prix)}</div>
         ${p.type_produit === 'vetement' ? `
-          <div class="meta" style="margin-top:8px">المقاس</div>
+          <div class="muted" style="margin-top:8px">المقاس</div>
           <div class="pill-row">${sizes.map((s, idx) => `<button type="button" class="pill ${idx===0?'active':''}" onclick="pickPill(this,'size','${s}')">${s}</button>`).join('')}</div>
-          <div class="meta" style="margin-top:8px">اللون</div>
+          <div class="muted" style="margin-top:8px">اللون</div>
           <div class="pill-row">${colors.map((c, idx) => `<button type="button" class="pill ${idx===0?'active':''}" onclick="pickPill(this,'color','${c}')">${c}</button>`).join('')}</div>
         ` : ''}
         <button class="submit" onclick="addFromModal('${p.id}')">أضف للسلة</button>
@@ -271,7 +289,7 @@
       if (f) f.q += 1; else cart.push({ key, id: p.id, nom: p.nom, prix: p.prix, taille: selSize, couleur: selColor, q: 1 });
       closeModal();
       renderCart();
-      scrollToCart();
+      document.getElementById('cartSection').scrollIntoView({ behavior: 'smooth' });
     };
 
     window.renderTotals = () => {
@@ -288,9 +306,6 @@
 
     function renderCart() {
       const el = document.getElementById('cartItems');
-      const count = cart.reduce((a, b) => a + b.q, 0);
-      const sum = cart.reduce((a, b) => a + b.prix * b.q, 0);
-      document.getElementById('fabSummary').textContent = `السلة: ${count} منتج • ${fmt(sum)}`;
       el.textContent = cart.length
         ? cart.map(x => `${x.nom} ${x.taille ? '[' + x.taille + ']' : ''} ${x.couleur ? '(' + x.couleur + ')' : ''} × ${x.q}`).join(' — ')
         : 'السلة فارغة';
@@ -315,10 +330,12 @@
         email: document.getElementById('admEmail').value, password: document.getElementById('admPass').value
       });
       if (error) { alert(error.message); return; }
+      isAuthed = true;
       document.getElementById('loginBox').classList.add('hidden');
       document.getElementById('adminPanel').classList.remove('hidden');
-      switchAdminTab('add');
+      switchTab(1);
       loadOrders();
+      syncNav();
     };
 
     window.uploadFiles = async files => {
@@ -358,19 +375,19 @@
       const box = document.getElementById('adminProductsList');
       if (error) { box.textContent = error.message; return; }
       box.innerHTML = (data || []).map(p => {
-        const img = (p.photos && p.photos[0]) || 'https://placehold.co/120x120/14161c/d4af37?text=VL';
+        const img = (p.photos && p.photos[0]) || 'https://placehold.co/120x120/181b25/d4af37?text=VL';
         return `
           <div class="prod-row">
             <div style="display:flex;gap:10px;align-items:center">
               <img src="${img}" style="width:52px;height:52px;object-fit:cover;border-radius:8px" />
-              <div><b>${p.nom}</b><div class="meta">${fmt(p.prix)} • المخزون: ${p.stock ?? 0}</div></div>
+              <div><b>${p.nom}</b><div class="muted">${fmt(p.prix)} • المخزون: ${p.stock ?? 0}</div></div>
             </div>
             <div style="display:flex;gap:6px">
-              <button class="mini-btn" style="background:#2563eb" onclick="editProduct('${p.id}')">تعديل</button>
-              <button class="mini-btn" style="background:#dc2626" onclick="deleteProduct('${p.id}')">حذف</button>
+              <button class="mini" style="background:#2563eb" onclick="editProduct('${p.id}')">تعديل</button>
+              <button class="mini" style="background:#dc2626" onclick="deleteProduct('${p.id}')">حذف</button>
             </div>
           </div>`;
-      }).join('') || '<p class="meta">لا توجد منتجات.</p>';
+      }).join('') || '<p class="muted">لا توجد منتجات.</p>';
     }
 
     window.editProduct = async id => {
@@ -409,12 +426,8 @@
         const items = (o.lignes || []).map(x => `${x.nom}${x.taille ? ' [' + x.taille + ']' : ''}${x.couleur ? ' (' + x.couleur + ')' : ''} × ${x.q}`).join('، ') || '-';
         return `
           <tr>
-            <td>${first}</td>
-            <td>${last}</td>
-            <td dir="ltr">${o.tel || '-'}</td>
-            <td>${o.wilaya || ''} / ${o.mode || ''}</td>
-            <td>${items}</td>
-            <td>${fmt(o.total)}</td>
+            <td>${first}</td><td>${last}</td><td dir="ltr">${o.tel || '-'}</td>
+            <td>${o.wilaya || ''} / ${o.mode || ''}</td><td>${items}</td><td>${fmt(o.total)}</td>
             <td>
               <select onchange="changeStatus('${o.id}', this.value)">
                 ${['attente','confirmee','preparation','expediee','livree','annulee'].map(s => `<option value="${s}" ${o.statut===s?'selected':''}>${s}</option>`).join('')}
@@ -443,152 +456,3 @@
   </script>
 </body>
 </html>
-<script>
-(() => {
-  if (window.__velora123Loaded) return;
-  window.__velora123Loaded = true;
-
-  const getSB = () => window.sb || (typeof sb !== 'undefined' ? sb : null);
-
-  const style = document.createElement('style');
-  style.textContent = `
-    .vl123-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-    .vl123-btn{padding:8px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#14161c;color:#fff;font-weight:700;cursor:pointer}
-    .vl123-btn.active{background:#7c3aed;border-color:#7c3aed}
-    .vl123-row{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#0f1116;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;margin-top:8px}
-    .vl123-tbl-wrap{overflow-x:auto;border:1px solid rgba(255,255,255,.12);border-radius:12px;margin-top:8px}
-    .vl123-tbl{width:100%;border-collapse:collapse;min-width:640px;font-size:13px}
-    .vl123-tbl th,.vl123-tbl td{padding:9px 11px;border-bottom:1px solid rgba(255,255,255,.1);text-align:right;white-space:nowrap}
-    .vl123-tbl th{background:#0f1116;color:#d4af37}
-  `;
-  document.head.appendChild(style);
-
-  const splitName = full => {
-    const p = String(full || '').trim().split(/\s+/).filter(Boolean);
-    return { first: p[0] || 'زبون', last: p.slice(1).join(' ') || '-' };
-  };
-
-  const renderProds123 = async () => {
-    const sbClient = getSB();
-    const box = document.getElementById('vl123ProdsBox');
-    if (!sbClient || !box) return;
-    const { data, error } = await sbClient.from('produits').select('*').order('cree', { ascending: false });
-    if (error) { box.textContent = error.message; return; }
-    box.innerHTML = (data || []).map(p => {
-      const img = (p.photos && p.photos[0]) || '';
-      return `
-        <div class="vl123-row">
-          <div style="display:flex;gap:10px;align-items:center">
-            ${img ? `<img src="${img}" style="width:48px;height:48px;object-fit:cover;border-radius:8px">` : ''}
-            <div><b>${p.nom || ''}</b><div style="font-size:12px;color:#9aa1b2">${p.prix || 0} دج • مخزون: ${p.stock ?? 0}</div></div>
-          </div>
-          <div style="display:flex;gap:6px">
-            <button class="vl123-btn" style="background:#2563eb" onclick="vl123Edit('${p.id}')">تعديل</button>
-            <button class="vl123-btn" style="background:#dc2626" onclick="vl123Del('${p.id}')">حذف</button>
-          </div>
-        </div>`;
-    }).join('') || '<p>لا توجد منتجات.</p>';
-  };
-
-  const renderOrders123 = async () => {
-    const sbClient = getSB();
-    const tb = document.getElementById('vl123OrdersTbody');
-    if (!sbClient || !tb) return;
-    const { data, error } = await sbClient.from('commandes').select('*').order('cree', { ascending: false });
-    if (error) { tb.innerHTML = `<tr><td colspan="7">${error.message}</td></tr>`; return; }
-    tb.innerHTML = (data || []).map(o => {
-      const { first, last } = splitName(o.nom || '');
-      const kind = (o.lignes || []).map(x => `${x.nom || ''} (${x.q || x.quantite || 1})`).join('، ') || '-';
-      return `
-        <tr>
-          <td>${first}</td><td>${last}</td><td dir="ltr">${o.tel || '-'}</td>
-          <td>${o.wilaya || ''} / ${o.mode || ''}</td><td>${kind}</td>
-          <td>${o.total ?? 0} دج</td><td>${o.statut || 'attente'}</td>
-        </tr>`;
-    }).join('') || '<tr><td colspan="7">لا توجد طلبيات.</td></tr>';
-  };
-
-  window.vl123Edit = async id => {
-    const sbClient = getSB();
-    if (!sbClient) return;
-    const { data: p } = await sbClient.from('produits').select('*').eq('id', id).single();
-    if (!p) return;
-    const nom = prompt('اسم المنتج:', p.nom || '');
-    if (nom === null) return;
-    const prix = Number(prompt('السعر (دج):', p.prix ?? 0) || 0);
-    const stock = Number(prompt('المخزون:', p.stock ?? 0) || 0);
-    const { error } = await sbClient.from('produits').update({ nom, prix, stock }).eq('id', id);
-    if (error) return alert(error.message);
-    renderProds123();
-    if (typeof load === 'function') load();
-  };
-
-  window.vl123Del = async id => {
-    const sbClient = getSB();
-    if (!sbClient || !confirm('حذف المنتج نهائيًا؟')) return;
-    const { error } = await sbClient.from('produits').delete().eq('id', id);
-    if (error) return alert(error.message);
-    renderProds123();
-    if (typeof load === 'function') load();
-  };
-
-  const mount123 = () => {
-    const adminPanel = document.getElementById('adminPanel');
-    if (!adminPanel || document.getElementById('vl123Bar')) return;
-
-    const addAnchor = Array.from(adminPanel.querySelectorAll('h3')).find(h => /إضافة منتج/.test(h.textContent || ''));
-    const addBlock = document.createElement('div');
-    addBlock.id = 'vl123Tab1';
-    if (addAnchor) {
-      let cur = addAnchor;
-      const moveNodes = [];
-      while (cur && cur.id !== 'ordersList') {
-        moveNodes.push(cur);
-        cur = cur.nextElementSibling;
-      }
-      moveNodes.forEach(n => addBlock.appendChild(n));
-    }
-
-    const prodsBlock = document.createElement('div');
-    prodsBlock.id = 'vl123Tab2';
-    prodsBlock.className = 'hidden';
-    prodsBlock.innerHTML = '<div id="vl123ProdsBox"></div>';
-
-    const ordersBlock = document.createElement('div');
-    ordersBlock.id = 'vl123Tab3';
-    ordersBlock.className = 'hidden';
-    ordersBlock.innerHTML = `
-      <div class="vl123-tbl-wrap">
-        <table class="vl123-tbl">
-          <thead><tr><th>الاسم</th><th>اللقب</th><th>الرقم</th><th>المكان</th><th>نوع المنتج</th><th>المجموع</th><th>الحالة</th></tr></thead>
-          <tbody id="vl123OrdersTbody"></tbody>
-        </table>
-      </div>`;
-
-    const bar = document.createElement('div');
-    bar.id = 'vl123Bar';
-    bar.className = 'vl123-bar';
-    bar.innerHTML = `
-      <button type="button" class="vl123-btn active" data-123="1">1. إضافة منتج</button>
-      <button type="button" class="vl123-btn" data-123="2">2. المنتجات</button>
-      <button type="button" class="vl123-btn" data-123="3">3. الطلبيات</button>
-    `;
-
-    const stats = adminPanel.querySelector('.stats');
-    (stats ? stats.after(bar) : adminPanel.prepend(bar));
-    adminPanel.append(addBlock, prodsBlock, ordersBlock);
-
-    bar.querySelectorAll('[data-123]').forEach(b => b.onclick = () => {
-      const n = b.dataset['123'];
-      addBlock.classList.toggle('hidden', n !== '1');
-      prodsBlock.classList.toggle('hidden', n !== '2');
-      ordersBlock.classList.toggle('hidden', n !== '3');
-      bar.querySelectorAll('[data-123]').forEach(x => x.classList.toggle('active', x === b));
-      if (n === '2') renderProds123();
-      if (n === '3') renderOrders123();
-    });
-  };
-
-  setInterval(mount123, 800);
-})();
-</script>
