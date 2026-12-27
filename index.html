@@ -307,21 +307,26 @@
       load();
     };
 
-    async function loadOrders() {
+      async function loadOrders() {
       const { data, error } = await sb.from('commandes').select('*').order('cree', { ascending: false });
       if (error) { document.getElementById('ordersList').textContent = error.message; return; }
       const list = data || [];
       document.getElementById('stCount').textContent = list.length;
       document.getElementById('stDone').textContent = list.filter(o => ['confirmee','preparation','expediee','livree'].includes(o.statut)).length;
       document.getElementById('stSales').textContent = fmt(list.filter(o => o.statut !== 'annulee').reduce((a, b) => a + b.total, 0));
-      document.getElementById('ordersList').innerHTML = list.map(o => `
+      document.getElementById('ordersList').innerHTML = list.map(o => {
+        const items = (o.lignes || []).map(x => `${x.nom}${x.taille ? ' [' + x.taille + ']' : ''}${x.couleur ? ' (' + x.couleur + ')' : ''} × ${x.q}`).join('، ');
+        return `
         <div class="order">
           <b>${o.numero}</b> — ${o.nom} (${o.tel}) — ${o.wilaya} / ${o.mode} — <b>${fmt(o.total)}</b> — <i>${o.statut}</i>
+          <div class="meta" style="margin-top:4px">${items}</div>
           <select style="margin-top:6px" onchange="changeStatus('${o.id}', this.value)">
             ${['attente','confirmee','preparation','expediee','livree','annulee'].map(s => `<option value="${s}" ${o.statut===s?'selected':''}>${s}</option>`).join('')}
           </select>
-        </div>`).join('');
+        </div>`;
+      }).join('');
     }
+
 
     window.changeStatus = async (id, statut) => {
       const { error } = await sb.rpc('changer_statut', { p_id: id, p_statut: statut });
