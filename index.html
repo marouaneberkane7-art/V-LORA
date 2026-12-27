@@ -3,171 +3,135 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>VÉLORA — متجر إلكتروني</title>
+  <title>VÉLORA — لوحة الإدارة والمتجر</title>
   <style>
     :root{
-      --bg:#0c0d12;--surface:#13151d;--card:#181b25;--border:rgba(255,255,255,.1);
-      --brand:#7c3aed;--brand2:#16a34a;--gold:#d4af37;--text:#f5f6fa;--muted:#9aa1b2
+      --bg:#090b10;--panel:#12151f;--card:#171b28;--border:rgba(255,255,255,.11);
+      --accent:#7c3aed;--accent2:#10b981;--gold:#eab308;--text:#f8fafc;--muted:#94a3b8
     }
     *{box-sizing:border-box}
-    body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
-    header{position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);background:rgba(12,13,18,.9);
-      border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-    .logo{font-weight:900;font-size:19px;letter-spacing:1px;color:var(--gold)}
-    .row-chips{display:flex;gap:6px;flex-wrap:wrap}
-    .chip{border:1px solid var(--border);background:var(--surface);color:var(--text);padding:7px 12px;border-radius:999px;cursor:pointer;font-size:13px}
-    .chip.active{background:var(--brand);border-color:var(--brand);font-weight:700}
-    main{max-width:1120px;margin:0 auto;padding:16px 14px 112px}
-    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
-    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;position:relative}
-    .badge{position:absolute;top:10px;right:10px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px}
-    .thumb{width:100%;height:190px;object-fit:cover;background:#0f1117;cursor:pointer}
-    .body{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+    body{margin:0;font-family:system-ui,-apple-system,sans-serif;color:var(--text);min-height:100vh;
+      background:radial-gradient(900px 520px at 90% -10%,rgba(124,58,237,.25),transparent 60%),
+                 radial-gradient(700px 460px at 10% 10%,rgba(16,185,129,.14),transparent 55%),var(--bg)}
+    .hidden{display:none!important}
+    .auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+    .auth-card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--border);border-radius:22px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+    .brand{font-weight:900;font-size:24px;letter-spacing:1.2px;color:var(--gold);text-align:center}
+    .sub{color:var(--muted);font-size:13px;text-align:center;margin:6px 0 18px}
+    header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(9,11,16,.88);
+      border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .hdr-title{font-weight:900;font-size:18px;color:var(--gold)}
+    .hdr-btn{padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:12px;font-weight:700}
+    main{max-width:1120px;margin:0 auto;padding:18px 14px 104px}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+    .stat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px}
+    .stat b{display:block;font-size:20px;margin-top:6px;color:var(--gold)}
+    .card-box{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:16px}
+    .grid-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px}
+    input,select{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--border);background:#0c0f16;color:var(--text);font-size:14px}
+    .btn{width:100%;margin-top:12px;padding:12px 16px;border-radius:12px;border:0;background:linear-gradient(135deg,var(--accent),#5b21b6);color:#fff;font-weight:800;cursor:pointer;font-size:14px}
+    .prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:12px}
+    .p-card{background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+    .p-img{width:100%;height:185px;object-fit:cover;background:#0d1018}
+    .p-body{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
     .muted{color:var(--muted);font-size:12px}
-    .price{font-weight:800;color:var(--gold);font-size:16px}
-    .old{color:var(--muted);text-decoration:line-through;font-size:12px;margin-right:6px}
-    .btn{margin-top:auto;padding:10px 12px;border-radius:11px;border:0;background:var(--brand);color:#fff;font-weight:700;cursor:pointer}
-    .btn:disabled{opacity:.45;cursor:not-allowed}
-    .box{margin-top:18px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px}
-    .grid-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-top:10px}
-    input,select{width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--border);background:#0c0e14;color:var(--text)}
-    .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-    .mode{padding:11px;border-radius:12px;border:1px solid var(--border);background:#0c0e14;color:var(--text);font-weight:700;cursor:pointer}
-    .mode.active{border-color:var(--brand);background:rgba(124,58,237,.22)}
-    .summary{margin-top:12px;padding:12px;border-radius:12px;background:#0c0e14;border:1px solid var(--border);display:grid;gap:4px;font-size:14px}
-    .submit{margin-top:12px;width:100%;padding:12px;border-radius:12px;border:0;background:var(--brand);color:#fff;font-weight:800;cursor:pointer}
-    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
-    .stat{background:#0c0e14;border:1px solid var(--border);border-radius:12px;padding:12px}
-    .pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-    .pill{padding:7px 12px;border-radius:10px;border:1px solid var(--border);background:#0c0e14;color:var(--text);cursor:pointer;font-size:13px}
-    .pill.active{border-color:var(--brand);background:rgba(124,58,237,.25);font-weight:700}
-    .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-    .thumbs img{width:56px;height:56px;object-fit:cover;border-radius:9px;border:1px solid var(--border);cursor:pointer}
+    .price{color:var(--gold);font-weight:800;font-size:15px}
+    .actions{display:flex;gap:8px;margin-top:auto;padding-top:8px}
+    .mini{flex:1;padding:8px 10px;border-radius:10px;border:0;color:#fff;font-weight:700;cursor:pointer;font-size:12px}
+    .tbl-wrap{overflow-x:auto;border-radius:16px;border:1px solid var(--border);background:var(--card);margin-top:10px}
+    table.tbl{width:100%;border-collapse:collapse;min-width:720px;font-size:13px}
+    .tbl th,.tbl td{padding:11px 12px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+    .tbl th{background:#0e1119;color:var(--gold);font-weight:800}
+    .badge{padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(124,58,237,.22);color:#ddd6fe}
+    .nav{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;max-width:680px;margin:0 auto;
+      display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:7px;border-radius:20px;
+      background:rgba(12,15,23,.95);backdrop-filter:blur(14px);border:1px solid var(--border);box-shadow:0 12px 36px rgba(0,0,0,.5)}
+    .nav button{padding:11px 8px;border-radius:14px;border:0;background:transparent;color:var(--muted);font-weight:800;cursor:pointer;font-size:13px}
+    .nav button.active{background:linear-gradient(135deg,var(--accent),#4f46e5);color:#fff}
     .modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
     .modal.open{display:flex}
-    .modal-card{background:var(--card);border:1px solid var(--border);border-radius:18px;max-width:520px;width:100%;padding:16px;max-height:90vh;overflow:auto}
-    .tbl-wrap{overflow-x:auto;margin-top:10px;border-radius:12px;border:1px solid var(--border)}
-    table.tbl{width:100%;border-collapse:collapse;min-width:680px;font-size:13px}
-    .tbl th,.tbl td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
-    .tbl th{background:#0c0e14;color:var(--gold)}
-    .prod-row{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#0c0e14;border:1px solid var(--border);border-radius:12px;padding:10px;margin-top:8px}
-    .mini{padding:6px 10px;border-radius:8px;border:0;color:#fff;font-weight:700;cursor:pointer;font-size:12px}
-    .hidden{display:none}
-    .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(12,13,18,.96);border-top:1px solid var(--border);
-      display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px}
-    .bottom-nav button{padding:10px;border-radius:12px;border:0;background:var(--surface);color:var(--text);font-weight:800;cursor:pointer}
-    .bottom-nav button.active{background:var(--brand)}
-    .wa-fab{position:fixed;left:14px;bottom:68px;z-index:35;background:var(--brand2);color:#fff;padding:10px 14px;border-radius:999px;text-decoration:none;font-weight:800}
+    .modal-box{width:100%;max-width:480px;background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:18px;max-height:90vh;overflow:auto}
+    .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .thumbs img{width:58px;height:58px;object-fit:cover;border-radius:10px;border:1px solid var(--border)}
   </style>
 </head>
 <body>
-  <header>
-    <div class="logo">VÉLORA</div>
-    <div class="row-chips">
-      <div id="filters" class="row-chips">
-        <button class="chip active" data-type="all">الكل</button>
-        <button class="chip" data-type="parfum">عطور</button>
-        <button class="chip" data-type="vetement">ملابس</button>
-      </div>
-      <button class="chip" onclick="openStoreHome()">المتجر</button>
-      <button class="chip" onclick="toggleAdmin()">لوحة المدير</button>
+  <section class="auth-wrap" id="authScreen">
+    <div class="auth-card">
+      <div class="brand">VÉLORA</div>
+      <div class="sub">تسجيل الدخول إلى لوحة الإدارة</div>
+      <input id="admEmail" type="email" placeholder="البريد الإلكتروني" style="margin-bottom:10px" />
+      <input id="admPass" type="password" placeholder="كلمة المرور" />
+      <button class="btn" onclick="login()">دخول</button>
+      <div id="authMsg" class="muted" style="color:#f87171;margin-top:10px;text-align:center"></div>
     </div>
-  </header>
+  </section>
 
-  <main>
-    <section id="storeView">
-      <section id="products" class="grid">جاري التحميل...</section>
+  <div id="appScreen" class="hidden">
+    <header>
+      <div class="hdr-title">VÉLORA</div>
+      <div style="display:flex;gap:8px">
+        <button class="hdr-btn" onclick="refreshAll()">تحديث</button>
+        <button class="hdr-btn" onclick="logout()">خروج</button>
+      </div>
+    </header>
 
-      <section class="box" id="cartSection">
-        <h2 style="margin:0 0 8px">السلة وإتمام الطلب</h2>
-        <div id="cartItems" class="muted">السلة فارغة</div>
+    <main>
+      <div class="stats">
+        <div class="stat"><span class="muted">المنتجات</span><b id="stProds">0</b></div>
+        <div class="stat"><span class="muted">الطلبيات</span><b id="stOrders">0</b></div>
+        <div class="stat"><span class="muted">إجمالي المبيعات</span><b id="stSales">0 دج</b></div>
+      </div>
+
+      <section class="card-box" id="tabAdd">
+        <h2 style="margin:0 0 6px">إضافة منتج</h2>
         <div class="grid-in">
-          <input id="nom" placeholder="الاسم واللقب" />
-          <input id="tel" placeholder="رقم الهاتف (مثال: 05XXXXXXXX)" />
-          <select id="wilaya" onchange="renderTotals()"></select>
-          <input id="commune" placeholder="البلدية" />
-          <input id="adresse" placeholder="العنوان التفصيلي" />
+          <select id="pType"><option value="vetement">ملابس</option><option value="parfum">عطور</option></select>
+          <input id="pNom" placeholder="اسم المنتج" />
+          <input id="pMarque" placeholder="الماركة" />
+          <input id="pPrix" type="number" placeholder="السعر (دج)" />
+          <input id="pOldPrix" type="number" placeholder="السعر القديم (اختياري)" />
+          <select id="pCat"><option value="Mixte">Mixte</option><option value="Homme">Homme</option><option value="Femme">Femme</option></select>
+          <input id="pStock" type="number" placeholder="المخزون" />
+          <input id="pTaille" placeholder="المقاسات (S,M,L,XL)" />
+          <input id="pCouleur" placeholder="الألوان (أسود,أبيض)" />
+          <input id="pPhotos" placeholder="روابط الصور مفصولة بفاصلة" />
+          <input id="pFiles" type="file" accept="image/*" multiple onchange="uploadFiles(this.files)" />
         </div>
-        <div class="mode-grid">
-          <button type="button" class="mode active" id="mDom" onclick="setMode('domicile')">Domicile (منزل)</button>
-          <button type="button" class="mode" id="mBur" onclick="setMode('bureau')">Point de retrait (مكتب)</button>
-        </div>
-        <div class="summary">
-          <div>المنتجات: <b id="subTotal">0 دج</b></div>
-          <div>التوصيل (Noest Express): <b id="shipFee">0 دج</b></div>
-          <div>المجموع النهائي: <b id="grandTotal" style="color:var(--gold)">0 دج</b></div>
-        </div>
-        <button class="submit" id="submitBtn" onclick="checkout()">تأكيد الطلب — 0 دج</button>
-        <div id="msg" class="muted" style="color:var(--gold);margin-top:8px"></div>
+        <button class="btn" onclick="addProduct()">نشر المنتج</button>
+        <div id="addMsg" class="muted" style="color:var(--gold);margin-top:8px"></div>
       </section>
-    </section>
 
-    <section class="box hidden" id="adminSection">
-      <h2 style="margin:0 0 8px">لوحة المدير</h2>
-      <div id="loginBox" class="grid-in">
-        <input id="admEmail" type="email" placeholder="البريد الإلكتروني" />
-        <input id="admPass" type="password" placeholder="كلمة المرور" />
-        <button class="submit" onclick="adminLogin()">دخول</button>
-      </div>
+      <section class="card-box hidden" id="tabProds">
+        <h2 style="margin:0 0 6px">المنتجات</h2>
+        <div id="prodsGrid" class="prod-grid"></div>
+      </section>
 
-      <div id="adminPanel" class="hidden">
-        <div id="admTab1">
-          <div class="stats">
-            <div class="stat"><div class="muted">إجمالي الطلبات</div><b id="stCount">0</b></div>
-            <div class="stat"><div class="muted">المؤكدة / المسلمة</div><b id="stDone">0</b></div>
-            <div class="stat"><div class="muted">إجمالي المبيعات</div><b id="stSales">0 دج</b></div>
-          </div>
-          <h3 style="margin:14px 0 6px">1. إضافة منتج</h3>
-          <div class="grid-in">
-            <select id="pType"><option value="vetement">ملابس</option><option value="parfum">عطور</option></select>
-            <input id="pNom" placeholder="اسم المنتج" />
-            <input id="pMarque" placeholder="الماركة" />
-            <input id="pPrix" type="number" placeholder="السعر (دج)" />
-            <input id="pOldPrix" type="number" placeholder="السعر القديم (اختياري)" />
-            <select id="pCat"><option value="Mixte">Mixte</option><option value="Homme">Homme</option><option value="Femme">Femme</option></select>
-            <input id="pStock" type="number" placeholder="المخزون" />
-            <input id="pTaille" placeholder="المقاسات (S,M,L,XL)" />
-            <input id="pCouleur" placeholder="الألوان (أسود,أبيض)" />
-            <input id="pPhotos" placeholder="روابط الصور مفصولة بفاصلة" />
-            <input id="pFiles" type="file" accept="image/*" multiple onchange="uploadFiles(this.files)" />
-          </div>
-          <button class="submit" onclick="addProduct()">نشر المنتج</button>
-          <div id="adminMsg" class="muted" style="color:var(--gold);margin-top:8px"></div>
+      <section class="card-box hidden" id="tabOrders">
+        <h2 style="margin:0 0 6px">الطلبيات</h2>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>الاسم</th><th>اللقب</th><th>الرقم</th><th>المكان</th><th>نوع المنتج</th><th>المجموع</th><th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTbody"></tbody>
+          </table>
         </div>
+      </section>
+    </main>
 
-        <div id="admTab2" class="hidden">
-          <h3 style="margin:0 0 8px">2. المنتجات (تعديل / حذف)</h3>
-          <div id="adminProductsList"></div>
-        </div>
-
-        <div id="admTab3" class="hidden">
-          <h3 style="margin:0 0 8px">3. الطلبيات</h3>
-          <div class="tbl-wrap">
-            <table class="tbl">
-              <thead>
-                <tr>
-                  <th>الاسم</th><th>اللقب</th><th>الرقم</th><th>المكان</th><th>نوع المنتج</th><th>المجموع</th><th>الحالة</th>
-                </tr>
-              </thead>
-              <tbody id="ordersTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
-    <div class="modal-card" id="modalBox"></div>
+    <nav class="nav">
+      <button type="button" class="active" id="bAdd" onclick="goTab('add')">أ. إضافة منتج</button>
+      <button type="button" id="bProds" onclick="goTab('prods')">ب. المنتجات</button>
+      <button type="button" id="bOrders" onclick="goTab('orders')">ت. الطلبيات</button>
+    </nav>
   </div>
 
-  <a class="wa-fab" href="https://wa.me/213666521318" target="_blank" rel="noopener">تواصل معنا</a>
-
-  <nav class="bottom-nav hidden" id="adminNav">
-    <button type="button" class="active" id="nav1" onclick="switchTab(1)">1. إضافة منتج</button>
-    <button type="button" id="nav2" onclick="switchTab(2)">2. المنتجات</button>
-    <button type="button" id="nav3" onclick="switchTab(3)">3. الطلبيات</button>
-  </nav>
+  <div class="modal" id="editModal" onclick="if(event.target===this)closeEdit()">
+    <div class="modal-box" id="editBox"></div>
+  </div>
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -175,284 +139,171 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_nGp1KOvHW0GldiQnDiozKQ_iwblh_RU';
     const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    let allProducts = [], wilayas = [], activeType = 'all', mode = 'domicile', cart = [];
-    let selSize = '', selColor = '', isAuthed = false;
     const fmt = n => new Intl.NumberFormat('fr-DZ').format(n || 0) + ' دج';
+    let prodsCache = [];
 
-    const syncNav = () => {
-      const adminOpen = !document.getElementById('adminSection').classList.contains('hidden');
-      document.getElementById('adminNav').classList.toggle('hidden', !(adminOpen && isAuthed));
+    const showApp = () => {
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      refreshAll();
     };
 
-    window.openStoreHome = () => {
-      document.getElementById('adminSection').classList.add('hidden');
-      document.getElementById('storeView').classList.remove('hidden');
-      syncNav();
+    window.login = async () => {
+      const email = document.getElementById('admEmail').value.trim();
+      const password = document.getElementById('admPass').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) { document.getElementById('authMsg').textContent = error.message; return; }
+      showApp();
     };
 
-    window.toggleAdmin = () => {
-      const sec = document.getElementById('adminSection');
-      const nextHidden = !sec.classList.contains('hidden');
-      sec.classList.toggle('hidden', nextHidden);
-      document.getElementById('storeView').classList.toggle('hidden', !nextHidden);
-      syncNav();
+    window.logout = async () => {
+      await sb.auth.signOut();
+      document.getElementById('appScreen').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
     };
 
-    window.switchTab = n => {
-      document.getElementById('admTab1').classList.toggle('hidden', n !== 1);
-      document.getElementById('admTab2').classList.toggle('hidden', n !== 2);
-      document.getElementById('admTab3').classList.toggle('hidden', n !== 3);
-      document.getElementById('nav1').classList.toggle('active', n === 1);
-      document.getElementById('nav2').classList.toggle('active', n === 2);
-      document.getElementById('nav3').classList.toggle('active', n === 3);
-      if (n === 2) loadAdminProducts();
-      if (n === 3) loadOrders();
-    };
-
-    window.closeModal = () => document.getElementById('modal').classList.remove('open');
-
-    window.setMode = m => {
-      mode = m;
-      document.getElementById('mDom').classList.toggle('active', m === 'domicile');
-      document.getElementById('mBur').classList.toggle('active', m === 'bureau');
-      renderTotals();
-    };
-
-    document.getElementById('filters').addEventListener('click', e => {
-      const btn = e.target.closest('.chip');
-      if (!btn || !btn.dataset.type) return;
-      document.querySelectorAll('#filters .chip').forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-      activeType = btn.dataset.type;
-      renderProducts();
-    });
-
-    function renderProducts() {
-      const list = activeType === 'all' ? allProducts : allProducts.filter(p => p.type_produit === activeType);
-      const box = document.getElementById('products');
-      if (!list.length) { box.innerHTML = '<p class="muted">لا توجد منتجات منشورة بعد.</p>'; return; }
-      box.innerHTML = list.map(p => {
-        const img = (p.photos && p.photos[0]) || 'https://placehold.co/600x400/181b25/d4af37?text=VELORA';
-        const out = p.stock < 1;
-        return `
-          <article class="card">
-            ${out ? '<span class="badge">Épuisé</span>' : ''}
-            <img class="thumb" src="${img}" alt="${p.nom}" loading="lazy" onclick="openProduct('${p.id}')" />
-            <div class="body">
-              <b onclick="openProduct('${p.id}')" style="cursor:pointer">${p.nom}</b>
-              <div class="muted">${p.marque || ''} • ${p.categorie || ''} • المخزون: ${p.stock ?? 0}</div>
-              <div class="price">${fmt(p.prix)}${p.description && !isNaN(Number(p.description)) ? `<span class="old">${fmt(Number(p.description))}</span>` : ''}</div>
-              <button class="btn" ${out ? 'disabled' : ''} onclick="openProduct('${p.id}')">${out ? 'Épuisé' : 'اشتري الآن'}</button>
-            </div>
-          </article>`;
-      }).join('');
-    }
-
-    window.openProduct = id => {
-      const p = allProducts.find(x => x.id === id);
-      if (!p) return;
-      const photos = (p.photos && p.photos.length) ? p.photos : ['https://placehold.co/600x400/181b25/d4af37?text=VELORA'];
-      const sizes = (p.taille || 'S,M,L,XL').split(',').map(s => s.trim()).filter(Boolean);
-      const colors = (p.couleur || 'أسود,أبيض').split(',').map(s => s.trim()).filter(Boolean);
-      selSize = sizes[0] || '';
-      selColor = colors[0] || '';
-      const box = document.getElementById('modalBox');
-      box.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <h3 style="margin:0">${p.nom}</h3>
-          <button class="chip" onclick="closeModal()">✕</button>
-        </div>
-        <img id="mImg" class="thumb" style="height:250px;margin-top:10px;border-radius:12px" src="${photos[0]}" />
-        <div class="thumbs">${photos.map((u, i) => `<img src="${u}" title="${colors[i] || ''}" onclick="document.getElementById('mImg').src='${u}'" />`).join('')}</div>
-        <div class="price" style="margin-top:10px">${fmt(p.prix)}</div>
-        ${p.type_produit === 'vetement' ? `
-          <div class="muted" style="margin-top:8px">المقاس</div>
-          <div class="pill-row">${sizes.map((s, idx) => `<button type="button" class="pill ${idx===0?'active':''}" onclick="pickPill(this,'size','${s}')">${s}</button>`).join('')}</div>
-          <div class="muted" style="margin-top:8px">اللون</div>
-          <div class="pill-row">${colors.map((c, idx) => `<button type="button" class="pill ${idx===0?'active':''}" onclick="pickPill(this,'color','${c}')">${c}</button>`).join('')}</div>
-        ` : ''}
-        <button class="submit" onclick="addFromModal('${p.id}')">أضف للسلة</button>
-      `;
-      document.getElementById('modal').classList.add('open');
-    };
-
-    window.pickPill = (el, kind, val) => {
-      el.parentElement.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
-      el.classList.add('active');
-      if (kind === 'size') selSize = val; else selColor = val;
-    };
-
-    window.addFromModal = id => {
-      const p = allProducts.find(x => x.id === id);
-      const key = `${p.id}|${selSize}|${selColor}`;
-      const f = cart.find(x => x.key === key);
-      if (f) f.q += 1; else cart.push({ key, id: p.id, nom: p.nom, prix: p.prix, taille: selSize, couleur: selColor, q: 1 });
-      closeModal();
-      renderCart();
-      document.getElementById('cartSection').scrollIntoView({ behavior: 'smooth' });
-    };
-
-    window.renderTotals = () => {
-      const sub = cart.reduce((a, b) => a + b.prix * b.q, 0);
-      const wName = document.getElementById('wilaya').value;
-      const w = wilayas.find(x => x.wilaya === wName);
-      const ship = cart.length && w ? (mode === 'domicile' ? w.domicile : w.bureau) : 0;
-      const total = sub + ship;
-      document.getElementById('subTotal').textContent = fmt(sub);
-      document.getElementById('shipFee').textContent = fmt(ship);
-      document.getElementById('grandTotal').textContent = fmt(total);
-      document.getElementById('submitBtn').textContent = `تأكيد الطلب — ${fmt(total)}`;
-    };
-
-    function renderCart() {
-      const el = document.getElementById('cartItems');
-      el.textContent = cart.length
-        ? cart.map(x => `${x.nom} ${x.taille ? '[' + x.taille + ']' : ''} ${x.couleur ? '(' + x.couleur + ')' : ''} × ${x.q}`).join(' — ')
-        : 'السلة فارغة';
-      renderTotals();
-    }
-
-    window.checkout = async () => {
-      const msg = document.getElementById('msg');
-      const { data, error } = await sb.rpc('commander', {
-        p_nom: document.getElementById('nom').value, p_tel: document.getElementById('tel').value,
-        p_wilaya: document.getElementById('wilaya').value, p_commune: document.getElementById('commune').value,
-        p_adresse: document.getElementById('adresse').value, p_mode: mode,
-        p_lignes: cart.map(x => ({ id: x.id, taille: x.taille, couleur: x.couleur, q: x.q }))
-      });
-      if (error) { msg.textContent = 'خطأ: ' + error.message; return; }
-      msg.textContent = 'تم تسجيل طلبك — رقم الطلب: ' + data;
-      cart = []; renderCart();
-    };
-
-    window.adminLogin = async () => {
-      const { error } = await sb.auth.signInWithPassword({
-        email: document.getElementById('admEmail').value, password: document.getElementById('admPass').value
-      });
-      if (error) { alert(error.message); return; }
-      isAuthed = true;
-      document.getElementById('loginBox').classList.add('hidden');
-      document.getElementById('adminPanel').classList.remove('hidden');
-      switchTab(1);
-      loadOrders();
-      syncNav();
+    window.goTab = t => {
+      document.getElementById('tabAdd').classList.toggle('hidden', t !== 'add');
+      document.getElementById('tabProds').classList.toggle('hidden', t !== 'prods');
+      document.getElementById('tabOrders').classList.toggle('hidden', t !== 'orders');
+      document.getElementById('bAdd').classList.toggle('active', t === 'add');
+      document.getElementById('bProds').classList.toggle('active', t === 'prods');
+      document.getElementById('bOrders').classList.toggle('active', t === 'orders');
     };
 
     window.uploadFiles = async files => {
-      const msg = document.getElementById('adminMsg');
+      const msg = document.getElementById('addMsg');
       msg.textContent = 'جاري رفع الصور...';
       const urls = [];
       for (const f of files) {
         const path = `${Date.now()}-${f.name.replace(/\s+/g,'_')}`;
-        const { error } = await sb.storage.from('produits').upload(path, f, { upsert: false });
-        if (error) { msg.textContent = 'خطأ رفع: ' + error.message; return; }
+        const { error } = await sb.storage.from('produits').upload(path, f);
+        if (error) { msg.textContent = error.message; return; }
         const { data } = sb.storage.from('produits').getPublicUrl(path);
         urls.push(data.publicUrl);
       }
       const cur = document.getElementById('pPhotos').value.trim();
       document.getElementById('pPhotos').value = [cur, ...urls].filter(Boolean).join(', ');
-      msg.textContent = 'تم رفع الصور وإضافة روابطها!';
+      msg.textContent = 'تم رفع الصور!';
     };
 
     window.addProduct = async () => {
       const photos = document.getElementById('pPhotos').value.split(',').map(s => s.trim()).filter(Boolean);
-      const oldP = document.getElementById('pOldPrix').value.trim();
       const { error } = await sb.from('produits').insert({
-        type_produit: document.getElementById('pType').value, nom: document.getElementById('pNom').value,
-        marque: document.getElementById('pMarque').value, prix: Number(document.getElementById('pPrix').value),
-        description: oldP, categorie: document.getElementById('pCat').value,
-        stock: Number(document.getElementById('pStock').value),
-        taille: document.getElementById('pTaille').value, couleur: document.getElementById('pCouleur').value,
+        type_produit: document.getElementById('pType').value,
+        nom: document.getElementById('pNom').value.trim(),
+        marque: document.getElementById('pMarque').value.trim(),
+        prix: Number(document.getElementById('pPrix').value || 0),
+        description: document.getElementById('pOldPrix').value.trim(),
+        categorie: document.getElementById('pCat').value,
+        stock: Number(document.getElementById('pStock').value || 0),
+        taille: document.getElementById('pTaille').value.trim(),
+        couleur: document.getElementById('pCouleur').value.trim(),
         photos, publie: true
       });
-      document.getElementById('adminMsg').textContent = error ? 'خطأ: ' + error.message : 'تم نشر المنتج بنجاح!';
-      load();
-      loadAdminProducts();
+      document.getElementById('addMsg').textContent = error ? error.message : 'تم نشر المنتج!';
+      if (!error) refreshAll();
     };
 
-    async function loadAdminProducts() {
-      const { data, error } = await sb.from('produits').select('*').order('cree', { ascending: false });
-      const box = document.getElementById('adminProductsList');
-      if (error) { box.textContent = error.message; return; }
-      box.innerHTML = (data || []).map(p => {
-        const img = (p.photos && p.photos[0]) || 'https://placehold.co/120x120/181b25/d4af37?text=VL';
-        return `
-          <div class="prod-row">
-            <div style="display:flex;gap:10px;align-items:center">
-              <img src="${img}" style="width:52px;height:52px;object-fit:cover;border-radius:8px" />
-              <div><b>${p.nom}</b><div class="muted">${fmt(p.prix)} • المخزون: ${p.stock ?? 0}</div></div>
-            </div>
-            <div style="display:flex;gap:6px">
-              <button class="mini" style="background:#2563eb" onclick="editProduct('${p.id}')">تعديل</button>
-              <button class="mini" style="background:#dc2626" onclick="deleteProduct('${p.id}')">حذف</button>
-            </div>
-          </div>`;
-      }).join('') || '<p class="muted">لا توجد منتجات.</p>';
-    }
+    window.closeEdit = () => document.getElementById('editModal').classList.remove('open');
 
-    window.editProduct = async id => {
-      const { data: p, error } = await sb.from('produits').select('*').eq('id', id).single();
-      if (error || !p) return alert(error?.message || 'تعذر التحميل');
-      const nom = prompt('اسم المنتج:', p.nom || '');
-      if (nom === null) return;
-      const prix = Number(prompt('السعر (دج):', p.prix ?? 0) || 0);
-      const stock = Number(prompt('المخزون:', p.stock ?? 0) || 0);
-      const { error: upd } = await sb.from('produits').update({ nom, prix, stock }).eq('id', id);
-      if (upd) return alert(upd.message);
-      load();
-      loadAdminProducts();
+    window.openEdit = id => {
+      const p = prodsCache.find(x => String(x.id) === String(id));
+      if (!p) return;
+      const box = document.getElementById('editBox');
+      const photos = Array.isArray(p.photos) ? p.photos : [];
+      box.innerHTML = `
+        <h3 style="margin:0 0 10px">تعديل المنتج</h3>
+        <div class="thumbs">${photos.map(u => `<img src="${u}">`).join('')}</div>
+        <input id="eNom" value="${(p.nom||'').replace(/"/g,'&quot;')}" placeholder="الاسم" style="margin-top:10px" />
+        <div class="grid-in">
+          <input id="ePrix" type="number" value="${p.prix??0}" placeholder="السعر" />
+          <input id="eStock" type="number" value="${p.stock??0}" placeholder="المخزون" />
+        </div>
+        <input id="eTaille" value="${(p.taille||'').replace(/"/g,'&quot;')}" placeholder="المقاسات" style="margin-top:10px" />
+        <input id="eCouleur" value="${(p.couleur||'').replace(/"/g,'&quot;')}" placeholder="الألوان" style="margin-top:10px" />
+        <button class="btn" onclick="saveEdit('${p.id}')">حفظ التعديلات</button>
+        <button class="btn" style="background:#334155" onclick="closeEdit()">إلغاء</button>
+      `;
+      document.getElementById('editModal').classList.add('open');
     };
 
-    window.deleteProduct = async id => {
+    window.saveEdit = async id => {
+      const { error } = await sb.from('produits').update({
+        nom: document.getElementById('eNom').value.trim(),
+        prix: Number(document.getElementById('ePrix').value || 0),
+        stock: Number(document.getElementById('eStock').value || 0),
+        taille: document.getElementById('eTaille').value.trim(),
+        couleur: document.getElementById('eCouleur').value.trim()
+      }).eq('id', id);
+      if (error) return alert(error.message);
+      closeEdit();
+      refreshAll();
+    };
+
+    window.delProd = async id => {
       if (!confirm('حذف المنتج نهائيًا؟')) return;
       const { error } = await sb.from('produits').delete().eq('id', id);
       if (error) return alert(error.message);
-      load();
-      loadAdminProducts();
+      refreshAll();
     };
 
-    async function loadOrders() {
-      const { data, error } = await sb.from('commandes').select('*').order('cree', { ascending: false });
-      const tb = document.getElementById('ordersTableBody');
-      if (error) { tb.innerHTML = `<tr><td colspan="7">${error.message}</td></tr>`; return; }
-      const list = data || [];
-      document.getElementById('stCount').textContent = list.length;
-      document.getElementById('stDone').textContent = list.filter(o => ['confirmee','preparation','expediee','livree'].includes(o.statut)).length;
-      document.getElementById('stSales').textContent = fmt(list.filter(o => o.statut !== 'annulee').reduce((a, b) => a + Number(b.total || 0), 0));
-      tb.innerHTML = list.map(o => {
+    window.setStatus = async (id, statut) => {
+      const { error } = await sb.rpc('changer_statut', { p_id: id, p_statut: statut });
+      if (error) await sb.from('commandes').update({ statut }).eq('id', id);
+      refreshAll();
+    };
+
+    window.refreshAll = async () => {
+      const [{ data: prods }, { data: orders }] = await Promise.all([
+        sb.from('produits').select('*').order('cree', { ascending: false }),
+        sb.from('commandes').select('*').order('cree', { ascending: false })
+      ]);
+      prodsCache = prods || [];
+      const listO = orders || [];
+
+      document.getElementById('stProds').textContent = prodsCache.length;
+      document.getElementById('stOrders').textContent = listO.length;
+      document.getElementById('stSales').textContent = fmt(listO.filter(o => o.statut !== 'annulee').reduce((a, b) => a + Number(b.total || 0), 0));
+
+      document.getElementById('prodsGrid').innerHTML = prodsCache.map(p => {
+        const img = (p.photos && p.photos[0]) || 'https://placehold.co/600x400/171b28/eab308?text=VELORA';
+        return `
+          <article class="p-card">
+            <img class="p-img" src="${img}" alt="${p.nom || ''}" />
+            <div class="p-body">
+              <b>${p.nom || ''}</b>
+              <div class="muted">${p.type_produit || ''} • المخزون: ${p.stock ?? 0}</div>
+              <div class="price">${fmt(p.prix)}</div>
+              <div class="actions">
+                <button class="mini" style="background:#2563eb" onclick="openEdit('${p.id}')">تعديل</button>
+                <button class="mini" style="background:#dc2626" onclick="delProd('${p.id}')">حذف</button>
+              </div>
+            </div>
+          </article>`;
+      }).join('') || '<p class="muted">لا توجد منتجات.</p>';
+
+      document.getElementById('ordersTbody').innerHTML = listO.map(o => {
         const parts = String(o.nom || '').trim().split(/\s+/).filter(Boolean);
         const first = parts[0] || 'زبون';
         const last = parts.slice(1).join(' ') || '-';
-        const items = (o.lignes || []).map(x => `${x.nom}${x.taille ? ' [' + x.taille + ']' : ''}${x.couleur ? ' (' + x.couleur + ')' : ''} × ${x.q}`).join('، ') || '-';
+        const kind = (o.lignes || []).map(x => `${x.nom || ''} (${x.q || x.quantite || 1})`).join('، ') || '-';
         return `
           <tr>
             <td>${first}</td><td>${last}</td><td dir="ltr">${o.tel || '-'}</td>
-            <td>${o.wilaya || ''} / ${o.mode || ''}</td><td>${items}</td><td>${fmt(o.total)}</td>
+            <td>${o.wilaya || ''} / ${o.mode || ''}</td><td>${kind}</td>
+            <td>${fmt(o.total)}</td>
             <td>
-              <select onchange="changeStatus('${o.id}', this.value)">
+              <select onchange="setStatus('${o.id}', this.value)">
                 ${['attente','confirmee','preparation','expediee','livree','annulee'].map(s => `<option value="${s}" ${o.statut===s?'selected':''}>${s}</option>`).join('')}
               </select>
             </td>
           </tr>`;
       }).join('') || '<tr><td colspan="7">لا توجد طلبيات.</td></tr>';
-    }
-
-    window.changeStatus = async (id, statut) => {
-      const { error } = await sb.rpc('changer_statut', { p_id: id, p_statut: statut });
-      if (error) alert(error.message); else loadOrders();
     };
 
-    async function load() {
-      const { data: wData } = await sb.from('livraison').select('*').order('wilaya');
-      wilayas = wData || [];
-      document.getElementById('wilaya').innerHTML = wilayas.map(w => `<option value="${w.wilaya}">${w.wilaya}</option>`).join('');
-      const { data, error } = await sb.from('produits').select('*').eq('publie', true).order('cree', { ascending: false });
-      if (error) { document.getElementById('products').textContent = 'خطأ: ' + error.message; return; }
-      allProducts = data || [];
-      renderProducts();
-      renderTotals();
-    }
-    load();
+    const { data: sess } = await sb.auth.getSession();
+    if (sess?.session) showApp();
   </script>
 </body>
 </html>
