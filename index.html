@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>VÉLORA — عطور وملابس</title>
   <style>
-    :root{--bg:#0b0c10;--panel:#14161c;--card:#191c24;--accent:#7c3aed;--gold:#d4af37;--text:#f5f6f8;--muted:#9aa1b2;--border:rgba(255,255,255,.1)}
+    :root{--bg:#0b0c10;--panel:#14161c;--card:#191c24;--accent:#7c3aed;--gold:#d4af37;--text:#f5f6f8;--muted:#9aa1b2;--border:rgba(255,255,255,.12)}
     *{box-sizing:border-box}
     body{margin:0;font-family:system-ui,-apple-system,sans-serif;color:var(--text);
       background:radial-gradient(900px 500px at 85% -10%,rgba(124,58,237,.22),transparent 60%),
                  radial-gradient(700px 450px at 10% 10%,rgba(212,175,55,.14),transparent 55%),var(--bg);min-height:100vh}
-    header{position:sticky;top:0;z-index:10;backdrop-filter:blur(12px);background:rgba(11,12,16,.84);
+    header{position:sticky;top:0;z-index:10;backdrop-filter:blur(12px);background:rgba(11,12,16,.86);
       border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
     .brand{font-weight:800;letter-spacing:1.2px;font-size:19px;color:var(--gold)}
     .filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -19,7 +19,7 @@
     main{max-width:1140px;margin:0 auto;padding:18px 14px 96px}
     .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
     .card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
-    .thumb{width:100%;height:190px;object-fit:cover;background:#0f1116;cursor:pointer}
+    .thumb{width:100%;height:195px;object-fit:cover;background:#0f1116;cursor:pointer}
     .body{padding:13px;display:flex;flex-direction:column;gap:6px;flex:1}
     .meta{color:var(--muted);font-size:12px}
     .price{font-weight:800;color:var(--gold);font-size:16px}
@@ -27,8 +27,14 @@
     .panel{margin-top:24px;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:16px}
     .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px}
     input,select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:#0e1015;color:var(--text)}
+    .pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .pill{padding:7px 12px;border-radius:10px;border:1px solid var(--border);background:#0e1015;color:var(--text);cursor:pointer;font-size:13px}
+    .pill.active{border-color:var(--accent);background:rgba(124,58,237,.25);font-weight:700}
+    .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    .mode-btn{padding:11px;border-radius:12px;border:1px solid var(--border);background:#0e1015;color:var(--text);cursor:pointer;font-weight:700}
+    .mode-btn.active{border-color:var(--accent);background:rgba(124,58,237,.25)}
     .summary{margin-top:12px;padding:12px;border-radius:12px;background:#0f1116;border:1px solid var(--border);display:grid;gap:4px;font-size:14px}
-    .submit{margin-top:12px;background:#16a34a;color:#fff;padding:11px 16px;border-radius:10px;border:0;font-weight:700;cursor:pointer}
+    .submit{margin-top:12px;width:100%;background:var(--accent);color:#fff;padding:12px 16px;border-radius:12px;border:0;font-weight:700;cursor:pointer}
     .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
     .stat{background:#0f1116;border:1px solid var(--border);border-radius:12px;padding:12px}
     .modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:14px;z-index:40}
@@ -64,22 +70,22 @@
       <h2 style="margin:0 0 8px">السلة وإتمام الطلب</h2>
       <div id="cartItems" class="meta">السلة فارغة</div>
       <div class="row">
-        <select id="wilaya" onchange="renderTotals()"></select>
-        <select id="mode" onchange="renderTotals()">
-          <option value="domicile">Domicile (منزل)</option>
-          <option value="bureau">Point de retrait (مكتب)</option>
-        </select>
         <input id="nom" placeholder="الاسم الكامل" />
-        <input id="tel" placeholder="رقم الهاتف" />
+        <input id="tel" placeholder="رقم الهاتف (مثال: 05XXXXXXXX)" />
+        <select id="wilaya" onchange="renderTotals()"></select>
         <input id="commune" placeholder="البلدية" />
         <input id="adresse" placeholder="العنوان التفصيلي" />
+      </div>
+      <div class="mode-grid">
+        <button type="button" class="mode-btn active" id="mDom" onclick="setMode('domicile')">Domicile (منزل)</button>
+        <button type="button" class="mode-btn" id="mBur" onclick="setMode('bureau')">Point de retrait (مكتب)</button>
       </div>
       <div class="summary">
         <div>المنتجات: <b id="subTotal">0 دج</b></div>
         <div>التوصيل (Noest Express): <b id="shipFee">0 دج</b></div>
         <div>المجموع النهائي: <b id="grandTotal" style="color:var(--gold)">0 دج</b></div>
       </div>
-      <button class="submit" onclick="checkout()">تأكيد الطلب</button>
+      <button class="submit" id="submitBtn" onclick="checkout()">تأكيد الطلب — 0 دج</button>
       <div id="msg" class="meta" style="color:var(--gold);margin-top:8px"></div>
     </section>
 
@@ -130,12 +136,20 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_nGp1KOvHW0GldiQnDiozKQ_iwblh_RU';
     const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    let allProducts = [], wilayas = [], activeType = 'all', cart = [];
+    let allProducts = [], wilayas = [], activeType = 'all', mode = 'domicile', cart = [];
+    let selSize = '', selColor = '';
     const fmt = n => new Intl.NumberFormat('fr-DZ').format(n) + ' دج';
 
     window.scrollToCart = () => document.getElementById('cartSection').scrollIntoView({ behavior: 'smooth' });
     window.toggleAdmin = () => document.getElementById('adminSection').classList.toggle('hidden');
     window.closeModal = () => document.getElementById('modal').classList.remove('open');
+
+    window.setMode = m => {
+      mode = m;
+      document.getElementById('mDom').classList.toggle('active', m === 'domicile');
+      document.getElementById('mBur').classList.toggle('active', m === 'bureau');
+      renderTotals();
+    };
 
     document.getElementById('filters').addEventListener('click', e => {
       const btn = e.target.closest('.chip');
@@ -159,7 +173,7 @@
               <b onclick="openProduct('${p.id}')" style="cursor:pointer">${p.nom}</b>
               <div class="meta">${p.marque} • ${p.categorie} • المخزون: ${p.stock}</div>
               <div class="price">${fmt(p.prix)}</div>
-              <button class="btn" onclick="openProduct('${p.id}')">اختيار المقاس / اللون والطلب</button>
+              <button class="btn" onclick="openProduct('${p.id}')">اشتري الآن</button>
             </div>
           </article>`;
       }).join('');
@@ -171,6 +185,8 @@
       const photos = (p.photos && p.photos.length) ? p.photos : ['https://placehold.co/600x400/14161c/d4af37?text=VELORA'];
       const sizes = (p.taille || 'S,M,L,XL').split(',').map(s => s.trim()).filter(Boolean);
       const colors = (p.couleur || 'أسود,أبيض').split(',').map(s => s.trim()).filter(Boolean);
+      selSize = sizes[0] || '';
+      selColor = colors[0] || '';
       const box = document.getElementById('modalBox');
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center">
@@ -181,22 +197,27 @@
         <div class="thumbs">${photos.map(u => `<img src="${u}" onclick="document.getElementById('mImg').src='${u}'" />`).join('')}</div>
         <div class="price" style="margin-top:10px">${fmt(p.prix)}</div>
         ${p.type_produit === 'vetement' ? `
-          <div class="row">
-            <select id="mSize">${sizes.map(s => `<option value="${s}">${s}</option>`).join('')}</select>
-            <select id="mColor">${colors.map(c => `<option value="${c}">${c}</option>`).join('')}</select>
-          </div>` : ''}
-        <button class="submit" style="width:100%" onclick="addFromModal('${p.id}')">أضف للسلة</button>
+          <div class="meta" style="margin-top:8px">المقاس</div>
+          <div class="pill-row">${sizes.map((s, idx) => `<button type="button" class="pill ${idx===0?'active':''}" onclick="pickPill(this,'size','${s}')">${s}</button>`).join('')}</div>
+          <div class="meta" style="margin-top:8px">اللون</div>
+          <div class="pill-row">${colors.map((c, idx) => `<button type="button" class="pill ${idx===0?'active':''}" onclick="pickPill(this,'color','${c}')">${c}</button>`).join('')}</div>
+        ` : ''}
+        <button class="submit" onclick="addFromModal('${p.id}')">أضف للسلة</button>
       `;
       document.getElementById('modal').classList.add('open');
     };
 
+    window.pickPill = (el, kind, val) => {
+      el.parentElement.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      if (kind === 'size') selSize = val; else selColor = val;
+    };
+
     window.addFromModal = id => {
       const p = allProducts.find(x => x.id === id);
-      const taille = document.getElementById('mSize')?.value || '';
-      const couleur = document.getElementById('mColor')?.value || '';
-      const key = `${p.id}|${taille}|${couleur}`;
+      const key = `${p.id}|${selSize}|${selColor}`;
       const f = cart.find(x => x.key === key);
-      if (f) f.q += 1; else cart.push({ key, id: p.id, nom: p.nom, prix: p.prix, taille, couleur, q: 1 });
+      if (f) f.q += 1; else cart.push({ key, id: p.id, nom: p.nom, prix: p.prix, taille: selSize, couleur: selColor, q: 1 });
       closeModal();
       renderCart();
       scrollToCart();
@@ -205,12 +226,13 @@
     window.renderTotals = () => {
       const sub = cart.reduce((a, b) => a + b.prix * b.q, 0);
       const wName = document.getElementById('wilaya').value;
-      const mode = document.getElementById('mode').value;
       const w = wilayas.find(x => x.wilaya === wName);
       const ship = cart.length && w ? (mode === 'domicile' ? w.domicile : w.bureau) : 0;
+      const total = sub + ship;
       document.getElementById('subTotal').textContent = fmt(sub);
       document.getElementById('shipFee').textContent = fmt(ship);
-      document.getElementById('grandTotal').textContent = fmt(sub + ship);
+      document.getElementById('grandTotal').textContent = fmt(total);
+      document.getElementById('submitBtn').textContent = `تأكيد الطلب — ${fmt(total)}`;
     };
 
     function renderCart() {
@@ -229,7 +251,7 @@
       const { data, error } = await sb.rpc('commander', {
         p_nom: document.getElementById('nom').value, p_tel: document.getElementById('tel').value,
         p_wilaya: document.getElementById('wilaya').value, p_commune: document.getElementById('commune').value,
-        p_adresse: document.getElementById('adresse').value, p_mode: document.getElementById('mode').value,
+        p_adresse: document.getElementById('adresse').value, p_mode: mode,
         p_lignes: cart.map(x => ({ id: x.id, taille: x.taille, couleur: x.couleur, q: x.q }))
       });
       if (error) { msg.textContent = 'خطأ: ' + error.message; return; }
@@ -295,3 +317,4 @@
   </script>
 </body>
 </html>
+
