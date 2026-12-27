@@ -347,3 +347,34 @@
   </script>
 </body>
 </html>
+<script>
+  (() => {
+    const params = new URLSearchParams(location.search);
+    const isShopOnly = params.get('view') === 'shop' || location.hash === '#shop';
+
+    if (isShopOnly) {
+      document.querySelectorAll('[data-admin-only], #adminPanel, #adminSection, #openAdminBtn, .admin-only').forEach(el => {
+        el.style.display = 'none';
+      });
+    }
+
+    document.addEventListener('click', e => {
+      const img = e.target.closest('article.card img, .card img');
+      if (!img) return;
+      const card = img.closest('[data-id]');
+      const id = img.dataset.id || card?.dataset.id;
+      if (id && typeof window.openProduct === 'function') {
+        e.preventDefault();
+        window.openProduct(id);
+      }
+    });
+
+    window.deleteProduct = async id => {
+      if (!confirm('حذف هذا المنتج نهائيًا؟')) return;
+      const { error } = await sb.from('produits').delete().eq('id', id);
+      if (error) return alert(error.message);
+      if (typeof loadProducts === 'function') loadProducts();
+      if (typeof loadAdminProducts === 'function') loadAdminProducts();
+    };
+  })();
+</script>
