@@ -349,143 +349,174 @@
 </html>
 <script>
 (() => {
-  const getClient = () => {
-    if (window.sb) return window.sb;
-    if (typeof sb !== 'undefined') return sb;
-    if (window.supabase && window.SUPABASE_URL && window.SUPABASE_ANON_KEY) {
-      window.sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
-      return window.sb;
-    }
-    return null;
-  };
+  const client = () => window.sb || (typeof sb !== 'undefined' ? sb : (
+    window.supabase && window.SUPABASE_URL && window.SUPABASE_ANON_KEY
+      ? (window.sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY))
+      : null
+  ));
 
-  const buildTabs = () => {
-    if (document.getElementById('vlTabsBar')) return;
-
-    const host = document.createElement('section');
-    host.id = 'vlTabsHost';
-    host.style.cssText = 'margin:16px 0 86px;padding:14px;border-radius:16px;background:#14141c;color:#fff;border:1px solid #2c2c3c';
-    host.innerHTML = `
-      <div id="vlPaneAdd"></div>
-      <div id="vlPaneProds" style="display:none">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <h3 style="margin:0">المنتجات</h3>
-          <button id="vlReloadProds" style="padding:6px 10px;border-radius:8px;border:0;background:#2563eb;color:#fff;cursor:pointer">تحديث</button>
-        </div>
-        <div id="vlProdsRows"></div>
-      </div>
-      <div id="vlPaneOrders" style="display:none">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <h3 style="margin:0">الطلبيات</h3>
-          <button id="vlReloadOrders" style="padding:6px 10px;border-radius:8px;border:0;background:#2563eb;color:#fff;cursor:pointer">تحديث</button>
-        </div>
-        <div id="vlOrdersRows"></div>
-      </div>
-    `;
+  const mount = () => {
+    if (document.getElementById('vlZimamBar')) return;
 
     const addForm = document.querySelector('form#addProductForm, #addProductForm, [data-add-product]')
       || Array.from(document.querySelectorAll('section,div,form')).find(el => /نشر المنتج|إضافة منتج/.test(el.textContent || '') && el.querySelector('input'));
 
-    if (addForm && addForm.parentElement) {
+    const host = document.createElement('section');
+    host.id = 'vlZimamHost';
+    host.style.cssText = 'margin:14px 0 90px;padding:14px;border-radius:16px;background:#12131a;color:#fff;border:1px solid #292a38';
+    host.innerHTML = `
+      <div id="vlViewHome">
+        <h3 style="margin:0 0 10px">الرئيسية</h3>
+        <div id="vlHomeStats" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+      </div>
+      <div id="vlViewOrders" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+          <h3 style="margin:0">الطلبيات</h3>
+          <input id="vlOrderSearch" placeholder="ابحث باسم أو هاتف..." style="padding:7px 10px;border-radius:8px;border:1px solid #333;background:#1b1c26;color:#fff;flex:1">
+        </div>
+        <div id="vlOrdersBox"></div>
+      </div>
+      <div id="vlViewProds" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h3 style="margin:0">المنتجات</h3>
+          <button id="vlJumpAdd" style="padding:7px 12px;border-radius:10px;border:0;background:#16a34a;color:#fff;font-weight:700;cursor:pointer">+ إضافة منتج</button>
+        </div>
+        <div id="vlAddSlot" style="display:none;margin-bottom:12px"></div>
+        <div id="vlProdsBox"></div>
+      </div>
+      <div id="vlViewStats" style="display:none">
+        <h3 style="margin:0 0 10px">الإحصائيات</h3>
+        <div id="vlStatsBox"></div>
+      </div>
+    `;
+
+    if (addForm?.parentElement) {
       addForm.parentElement.insertBefore(host, addForm);
-      document.getElementById('vlPaneAdd').appendChild(addForm);
+      document.getElementById('vlAddSlot').appendChild(addForm);
     } else {
       document.body.appendChild(host);
     }
 
     const bar = document.createElement('nav');
-    bar.id = 'vlTabsBar';
-    bar.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:9999;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px;background:#0f0f16;border-top:1px solid #2a2a3a';
+    bar.id = 'vlZimamBar';
+    bar.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:9999;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;background:#0d0e14;border-top:1px solid #262838';
     bar.innerHTML = `
-      <button data-t="add" style="padding:10px;border-radius:10px;border:0;background:#7c3aed;color:#fff;font-weight:700;cursor:pointer">إضافة منتج</button>
-      <button data-t="prods" style="padding:10px;border-radius:10px;border:0;background:#1e1e2b;color:#fff;font-weight:700;cursor:pointer">المنتجات</button>
-      <button data-t="orders" style="padding:10px;border-radius:10px;border:0;background:#1e1e2b;color:#fff;font-weight:700;cursor:pointer">الطلبيات</button>
+      <button data-v="home" style="padding:9px 4px;border-radius:10px;border:0;background:#16a34a;color:#fff;font-weight:700;font-size:12px;cursor:pointer">الرئيسية</button>
+      <button data-v="orders" style="padding:9px 4px;border-radius:10px;border:0;background:#1b1c26;color:#fff;font-weight:700;font-size:12px;cursor:pointer">الطلبيات</button>
+      <button data-v="prods" style="padding:9px 4px;border-radius:10px;border:0;background:#1b1c26;color:#fff;font-weight:700;font-size:12px;cursor:pointer">المنتجات</button>
+      <button data-v="stats" style="padding:9px 4px;border-radius:10px;border:0;background:#1b1c26;color:#fff;font-weight:700;font-size:12px;cursor:pointer">الإحصائيات</button>
     `;
     document.body.appendChild(bar);
 
-    const loadProds = async () => {
-      const client = getClient();
-      const box = document.getElementById('vlProdsRows');
-      if (!client || !box) return;
-      const { data, error } = await client.from('produits').select('*').order('id', { ascending: false });
-      if (error) { box.innerHTML = `<p>${error.message}</p>`; return; }
-      box.innerHTML = (data || []).map(p => {
+    let cacheOrders = [];
+
+    const renderOrders = (q = '') => {
+      const term = q.trim().toLowerCase();
+      const rows = cacheOrders.filter(o => !term || `${o.nom || ''} ${o.telephone || ''} ${o.wilaya || ''}`.toLowerCase().includes(term));
+      document.getElementById('vlOrdersBox').innerHTML = rows.map(o => {
+        const lines = (o.lignes || []).map(x => `${x.nom || ''} (${x.quantite || 1})`).join('، ');
+        return `
+          <div style="background:#191a24;border:1px solid #2b2d3d;border-radius:12px;padding:10px;margin-top:8px">
+            <div style="display:flex;justify-content:space-between"><b>${o.nom || 'زبون'}</b><span>${o.total || 0} دج</span></div>
+            <small>${o.telephone || ''} • ${o.wilaya || ''} ${o.adresse || ''}</small><br>
+            <small>${lines || '-'}</small>
+            <div style="display:flex;gap:6px;margin-top:8px">
+              <button onclick="vlOrdStatus('${o.id}','confirmee')" style="padding:6px 10px;border-radius:8px;border:0;background:#16a34a;color:#fff">تأكيد</button>
+              <button onclick="vlOrdStatus('${o.id}','livree')" style="padding:6px 10px;border-radius:8px;border:0;background:#2563eb;color:#fff">تسليم</button>
+              <button onclick="vlOrdStatus('${o.id}','annulee')" style="padding:6px 10px;border-radius:8px;border:0;background:#dc2626;color:#fff">إلغاء</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<p>لا توجد طلبيات.</p>';
+    };
+
+    const refresh = async () => {
+      const sbClient = client();
+      if (!sbClient) return;
+      const [{ data: orders }, { data: prods }] = await Promise.all([
+        sbClient.from('commandes').select('*').order('cree', { ascending: false }).limit(50),
+        sbClient.from('produits').select('*').order('id', { ascending: false }).limit(50)
+      ]);
+      cacheOrders = orders || [];
+      const listP = prods || [];
+
+      const totalSales = cacheOrders.filter(o => o.statut !== 'annulee').reduce((s, o) => s + Number(o.total || 0), 0);
+      const pending = cacheOrders.filter(o => o.statut === 'attente').length;
+      const confirmed = cacheOrders.filter(o => o.statut === 'confirmee').length;
+      const delivered = cacheOrders.filter(o => o.statut === 'livree').length;
+
+      const card = (t, v) => `<div style="background:#191a24;border:1px solid #2b2d3d;border-radius:12px;padding:12px"><small>${t}</small><div style="font-size:20px;font-weight:800;margin-top:4px">${v}</div></div>`;
+      document.getElementById('vlHomeStats').innerHTML = card('إجمالي المبيعات', `${totalSales} دج`) + card('إجمالي الطلبات', cacheOrders.length) + card('قيد الانتظار', pending) + card('تم التسليم', delivered);
+      document.getElementById('vlStatsBox').innerHTML = card('المؤكدة', confirmed) + card('المُسلمة', delivered);
+
+      renderOrders(document.getElementById('vlOrderSearch')?.value || '');
+      document.getElementById('vlProdsBox').innerHTML = listP.map(p => {
         const img = (Array.isArray(p.photos) && p.photos[0]) || p.image_url || '';
         return `
-          <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;background:#191924;border:1px solid #2c2c3c;border-radius:12px;padding:10px;margin-top:8px">
+          <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;background:#191a24;border:1px solid #2b2d3d;border-radius:12px;padding:10px;margin-top:8px">
             <div style="display:flex;gap:10px;align-items:center">
-              <img src="${img}" style="width:52px;height:52px;object-fit:cover;border-radius:8px;background:#0d0d12">
+              <img src="${img}" style="width:52px;height:52px;object-fit:cover;border-radius:8px;background:#0c0d12">
               <div><b>${p.nom || ''}</b><br><small>${p.prix || 0} دج • مخزون: ${p.stock ?? 0}</small></div>
             </div>
             <div style="display:flex;gap:6px">
-              <button onclick="vlEditP('${p.id}')" style="padding:7px 10px;border-radius:8px;border:0;background:#2563eb;color:#fff;cursor:pointer">تعديل</button>
-              <button onclick="vlDelP('${p.id}')" style="padding:7px 10px;border-radius:8px;border:0;background:#dc2626;color:#fff;cursor:pointer">حذف</button>
+              <button onclick="vlEditP('${p.id}')" style="padding:7px 10px;border-radius:8px;border:0;background:#2563eb;color:#fff">تعديل</button>
+              <button onclick="vlDelP('${p.id}')" style="padding:7px 10px;border-radius:8px;border:0;background:#dc2626;color:#fff">حذف</button>
             </div>
           </div>
         `;
       }).join('') || '<p>لا توجد منتجات.</p>';
     };
 
-    const loadOrders = async () => {
-      const client = getClient();
-      const box = document.getElementById('vlOrdersRows');
-      if (!client || !box) return;
-      const { data, error } = await client.from('commandes').select('*').order('cree', { ascending: false }).limit(50);
-      if (error) { box.innerHTML = `<p>${error.message}</p>`; return; }
-      box.innerHTML = (data || []).map(o => {
-        const lines = (o.lignes || []).map(x => `${x.nom || ''} (${x.quantite || 1}) [${x.taille || ''}${x.couleur ? ' - ' + x.couleur : ''}]`).join('، ');
-        return `
-          <div style="background:#191924;border:1px solid #2c2c3c;border-radius:12px;padding:10px;margin-top:8px">
-            <b>${o.nom || o.client_nom || 'زبون'}</b> — ${o.telephone || ''}<br>
-            <small>${o.wilaya || ''} ${o.adresse || ''} • ${o.mode || ''} • <b>${o.total || 0} دج</b></small><br>
-            <small>المنتج: ${lines || '-'}</small>
-          </div>
-        `;
-      }).join('') || '<p>لا توجد طلبيات.</p>';
+    window.vlOrdStatus = async (id, statut) => {
+      const sbClient = client();
+      if (!sbClient) return;
+      const { error } = await sbClient.rpc('changer_statut', { p_id: id, p_statut: statut });
+      if (error) await sbClient.from('commandes').update({ statut }).eq('id', id);
+      refresh();
     };
 
     window.vlDelP = async (id) => {
-      const client = getClient();
-      if (!client || !confirm('حذف المنتج نهائيًا؟')) return;
-      const { error } = await client.from('produits').delete().eq('id', id);
+      const sbClient = client();
+      if (!sbClient || !confirm('حذف المنتج نهائيًا؟')) return;
+      const { error } = await sbClient.from('produits').delete().eq('id', id);
       if (error) return alert(error.message);
-      loadProds();
+      refresh();
       if (typeof loadProducts === 'function') loadProducts();
     };
 
     window.vlEditP = async (id) => {
-      const client = getClient();
-      if (!client) return;
+      const sbClient = client();
+      if (!sbClient) return;
       const nom = prompt('اسم المنتج الجديد:');
       if (!nom) return;
       const prix = Number(prompt('السعر الجديد (دج):') || 0);
       const stock = Number(prompt('المخزون الجديد:') || 0);
-      const { error } = await client.from('produits').update({ nom, prix, stock }).eq('id', id);
+      const { error } = await sbClient.from('produits').update({ nom, prix, stock }).eq('id', id);
       if (error) return alert(error.message);
-      loadProds();
+      refresh();
       if (typeof loadProducts === 'function') loadProducts();
     };
 
-    bar.querySelectorAll('[data-t]').forEach(btn => btn.onclick = () => {
-      const t = btn.dataset.t;
-      document.getElementById('vlPaneAdd').style.display = t === 'add' ? 'block' : 'none';
-      document.getElementById('vlPaneProds').style.display = t === 'prods' ? 'block' : 'none';
-      document.getElementById('vlPaneOrders').style.display = t === 'orders' ? 'block' : 'none';
-      bar.querySelectorAll('[data-t]').forEach(x => x.style.background = x === btn ? '#7c3aed' : '#1e1e2b');
-      if (t === 'prods') loadProds();
-      if (t === 'orders') loadOrders();
+    bar.querySelectorAll('[data-v]').forEach(btn => btn.onclick = () => {
+      const v = btn.dataset.v;
+      document.getElementById('vlViewHome').style.display = v === 'home' ? 'block' : 'none';
+      document.getElementById('vlViewOrders').style.display = v === 'orders' ? 'block' : 'none';
+      document.getElementById('vlViewProds').style.display = v === 'prods' ? 'block' : 'none';
+      document.getElementById('vlViewStats').style.display = v === 'stats' ? 'block' : 'none';
+      bar.querySelectorAll('[data-v]').forEach(x => x.style.background = x === btn ? '#16a34a' : '#1b1c26');
+      refresh();
     });
 
-    document.getElementById('vlReloadProds').onclick = loadProds;
-    document.getElementById('vlReloadOrders').onclick = loadOrders;
-    loadProds();
-    loadOrders();
+    document.getElementById('vlJumpAdd').onclick = () => {
+      const slot = document.getElementById('vlAddSlot');
+      slot.style.display = slot.style.display === 'none' ? 'block' : 'none';
+    };
+    document.getElementById('vlOrderSearch').oninput = e => renderOrders(e.target.value);
+    refresh();
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', buildTabs);
-  } else {
-    buildTabs();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
 })();
 </script>
+
