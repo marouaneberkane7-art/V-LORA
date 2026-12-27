@@ -443,3 +443,152 @@
   </script>
 </body>
 </html>
+<script>
+(() => {
+  if (window.__velora123Loaded) return;
+  window.__velora123Loaded = true;
+
+  const getSB = () => window.sb || (typeof sb !== 'undefined' ? sb : null);
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .vl123-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+    .vl123-btn{padding:8px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#14161c;color:#fff;font-weight:700;cursor:pointer}
+    .vl123-btn.active{background:#7c3aed;border-color:#7c3aed}
+    .vl123-row{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#0f1116;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;margin-top:8px}
+    .vl123-tbl-wrap{overflow-x:auto;border:1px solid rgba(255,255,255,.12);border-radius:12px;margin-top:8px}
+    .vl123-tbl{width:100%;border-collapse:collapse;min-width:640px;font-size:13px}
+    .vl123-tbl th,.vl123-tbl td{padding:9px 11px;border-bottom:1px solid rgba(255,255,255,.1);text-align:right;white-space:nowrap}
+    .vl123-tbl th{background:#0f1116;color:#d4af37}
+  `;
+  document.head.appendChild(style);
+
+  const splitName = full => {
+    const p = String(full || '').trim().split(/\s+/).filter(Boolean);
+    return { first: p[0] || 'زبون', last: p.slice(1).join(' ') || '-' };
+  };
+
+  const renderProds123 = async () => {
+    const sbClient = getSB();
+    const box = document.getElementById('vl123ProdsBox');
+    if (!sbClient || !box) return;
+    const { data, error } = await sbClient.from('produits').select('*').order('cree', { ascending: false });
+    if (error) { box.textContent = error.message; return; }
+    box.innerHTML = (data || []).map(p => {
+      const img = (p.photos && p.photos[0]) || '';
+      return `
+        <div class="vl123-row">
+          <div style="display:flex;gap:10px;align-items:center">
+            ${img ? `<img src="${img}" style="width:48px;height:48px;object-fit:cover;border-radius:8px">` : ''}
+            <div><b>${p.nom || ''}</b><div style="font-size:12px;color:#9aa1b2">${p.prix || 0} دج • مخزون: ${p.stock ?? 0}</div></div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="vl123-btn" style="background:#2563eb" onclick="vl123Edit('${p.id}')">تعديل</button>
+            <button class="vl123-btn" style="background:#dc2626" onclick="vl123Del('${p.id}')">حذف</button>
+          </div>
+        </div>`;
+    }).join('') || '<p>لا توجد منتجات.</p>';
+  };
+
+  const renderOrders123 = async () => {
+    const sbClient = getSB();
+    const tb = document.getElementById('vl123OrdersTbody');
+    if (!sbClient || !tb) return;
+    const { data, error } = await sbClient.from('commandes').select('*').order('cree', { ascending: false });
+    if (error) { tb.innerHTML = `<tr><td colspan="7">${error.message}</td></tr>`; return; }
+    tb.innerHTML = (data || []).map(o => {
+      const { first, last } = splitName(o.nom || '');
+      const kind = (o.lignes || []).map(x => `${x.nom || ''} (${x.q || x.quantite || 1})`).join('، ') || '-';
+      return `
+        <tr>
+          <td>${first}</td><td>${last}</td><td dir="ltr">${o.tel || '-'}</td>
+          <td>${o.wilaya || ''} / ${o.mode || ''}</td><td>${kind}</td>
+          <td>${o.total ?? 0} دج</td><td>${o.statut || 'attente'}</td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="7">لا توجد طلبيات.</td></tr>';
+  };
+
+  window.vl123Edit = async id => {
+    const sbClient = getSB();
+    if (!sbClient) return;
+    const { data: p } = await sbClient.from('produits').select('*').eq('id', id).single();
+    if (!p) return;
+    const nom = prompt('اسم المنتج:', p.nom || '');
+    if (nom === null) return;
+    const prix = Number(prompt('السعر (دج):', p.prix ?? 0) || 0);
+    const stock = Number(prompt('المخزون:', p.stock ?? 0) || 0);
+    const { error } = await sbClient.from('produits').update({ nom, prix, stock }).eq('id', id);
+    if (error) return alert(error.message);
+    renderProds123();
+    if (typeof load === 'function') load();
+  };
+
+  window.vl123Del = async id => {
+    const sbClient = getSB();
+    if (!sbClient || !confirm('حذف المنتج نهائيًا؟')) return;
+    const { error } = await sbClient.from('produits').delete().eq('id', id);
+    if (error) return alert(error.message);
+    renderProds123();
+    if (typeof load === 'function') load();
+  };
+
+  const mount123 = () => {
+    const adminPanel = document.getElementById('adminPanel');
+    if (!adminPanel || document.getElementById('vl123Bar')) return;
+
+    const addAnchor = Array.from(adminPanel.querySelectorAll('h3')).find(h => /إضافة منتج/.test(h.textContent || ''));
+    const addBlock = document.createElement('div');
+    addBlock.id = 'vl123Tab1';
+    if (addAnchor) {
+      let cur = addAnchor;
+      const moveNodes = [];
+      while (cur && cur.id !== 'ordersList') {
+        moveNodes.push(cur);
+        cur = cur.nextElementSibling;
+      }
+      moveNodes.forEach(n => addBlock.appendChild(n));
+    }
+
+    const prodsBlock = document.createElement('div');
+    prodsBlock.id = 'vl123Tab2';
+    prodsBlock.className = 'hidden';
+    prodsBlock.innerHTML = '<div id="vl123ProdsBox"></div>';
+
+    const ordersBlock = document.createElement('div');
+    ordersBlock.id = 'vl123Tab3';
+    ordersBlock.className = 'hidden';
+    ordersBlock.innerHTML = `
+      <div class="vl123-tbl-wrap">
+        <table class="vl123-tbl">
+          <thead><tr><th>الاسم</th><th>اللقب</th><th>الرقم</th><th>المكان</th><th>نوع المنتج</th><th>المجموع</th><th>الحالة</th></tr></thead>
+          <tbody id="vl123OrdersTbody"></tbody>
+        </table>
+      </div>`;
+
+    const bar = document.createElement('div');
+    bar.id = 'vl123Bar';
+    bar.className = 'vl123-bar';
+    bar.innerHTML = `
+      <button type="button" class="vl123-btn active" data-123="1">1. إضافة منتج</button>
+      <button type="button" class="vl123-btn" data-123="2">2. المنتجات</button>
+      <button type="button" class="vl123-btn" data-123="3">3. الطلبيات</button>
+    `;
+
+    const stats = adminPanel.querySelector('.stats');
+    (stats ? stats.after(bar) : adminPanel.prepend(bar));
+    adminPanel.append(addBlock, prodsBlock, ordersBlock);
+
+    bar.querySelectorAll('[data-123]').forEach(b => b.onclick = () => {
+      const n = b.dataset['123'];
+      addBlock.classList.toggle('hidden', n !== '1');
+      prodsBlock.classList.toggle('hidden', n !== '2');
+      ordersBlock.classList.toggle('hidden', n !== '3');
+      bar.querySelectorAll('[data-123]').forEach(x => x.classList.toggle('active', x === b));
+      if (n === '2') renderProds123();
+      if (n === '3') renderOrders123();
+    });
+  };
+
+  setInterval(mount123, 800);
+})();
+</script>
