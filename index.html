@@ -1,0 +1,95 @@
+sb_publishable_ochXjPnAb9vPUR5ShfKA3Q_BqxJZmih
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>VÉLORA — عطور وملابس</title>
+  <style>
+    body{font-family:system-ui,sans-serif;margin:0;background:#111;color:#f5f5f5;padding:16px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+    .card{background:#1b1b1b;border:1px solid #2c2c2c;border-radius:10px;padding:12px}
+    .cart{margin-top:20px;background:#1b1b1b;padding:14px;border-radius:10px}
+    button,input,select{padding:8px;border-radius:8px;border:1px solid #3a3a3a;background:#242424;color:#fff;margin:4px 0}
+    button{cursor:pointer;background:#2e7d32;border:none}
+  </style>
+</head>
+<body>
+  <h2>VÉLORA</h2>
+  <div id="products" class="grid">جاري التحميل...</div>
+
+  <div class="cart">
+    <h3>السلة وإتمام الطلب</h3>
+    <div id="cartItems">السلة فارغة</div>
+    <select id="wilaya"></select>
+    <select id="mode">
+      <option value="domicile">توصيل للمنزل</option>
+      <option value="bureau">توصيل للمكتب</option>
+    </select>
+    <input id="nom" placeholder="الاسم الكامل" />
+    <input id="tel" placeholder="رقم الهاتف" />
+    <input id="commune" placeholder="البلدية" />
+    <input id="adresse" placeholder="العنوان" />
+    <button onclick="checkout()">تأكيد الطلب</button>
+    <p id="msg"></p>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    const SUPABASE_URL = 'https://vhicxubukvbxplsrtxaw.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_ochXjPnAb9vPUR5ShfKA3Q_BqxJZmih';
+    const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let cart = [];
+    const fmt = n => new Intl.NumberFormat('fr-DZ').format(n) + ' دج';
+
+    async function load() {
+      const { data: wilayas } = await sb.from('livraison').select('*').order('wilaya');
+      document.getElementById('wilaya').innerHTML = (wilayas || [])
+        .map(w => `<option value="${w.wilaya}">${w.wilaya} (منزل ${w.domicile} / مكتب ${w.bureau})</option>`).join('');
+
+      const { data: items, error } = await sb.from('produits').select('*').eq('publie', true).order('cree', { ascending: false });
+      const box = document.getElementById('products');
+      if (error) { box.textContent = 'خطأ: ' + error.message; return; }
+      box.innerHTML = (items || []).map(p => `
+        <div class="card">
+          <b>${p.nom}</b> — ${p.marque}<br/>
+          <small>${p.type_produit} | ${p.categorie} ${p.taille ? '| ' + p.taille : ''} ${p.contenance ? '| ' + p.contenance + 'ml' : ''}</small>
+          <div>${fmt(p.prix)} (المخزون: ${p.stock})</div>
+          <button onclick='addToCart(${JSON.stringify({ id: p.id, nom: p.nom, prix: p.prix })})'>أضف للسلة</button>
+        </div>
+      `).join('') || 'لا توجد منتجات منشورة بعد.';
+    }
+
+    window.addToCart = (p) => {
+      const found = cart.find(x => x.id === p.id);
+      if (found) found.q += 1; else cart.push({ ...p, q: 1 });
+      renderCart();
+    };
+
+    function renderCart() {
+      const el = document.getElementById('cartItems');
+      if (!cart.length) { el.textContent = 'السلة فارغة'; return; }
+      el.innerHTML = cart.map(x => `${x.nom} × ${x.q} (${fmt(x.prix * x.q)})`).join('<br/>');
+    }
+
+    window.checkout = async () => {
+      const msg = document.getElementById('msg');
+      const { data, error } = await sb.rpc('commander', {
+        p_nom: document.getElementById('nom').value,
+        p_tel: document.getElementById('tel').value,
+        p_wilaya: document.getElementById('wilaya').value,
+        p_commune: document.getElementById('commune').value,
+        p_adresse: document.getElementById('adresse').value,
+        p_mode: document.getElementById('mode').value,
+        p_lignes: cart.map(x => ({ id: x.id, q: x.q }))
+      });
+      if (error) { msg.textContent = 'خطأ: ' + error.message; return; }
+      msg.textContent = 'تم تسجيل طلبك برقم: ' + data;
+      cart = []; renderCart();
+    };
+
+    load();
+  </script>
+</body>
+</html>
