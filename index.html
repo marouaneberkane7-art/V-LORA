@@ -519,4 +519,118 @@
   else mount();
 })();
 </script>
+<script>
+(() => {
+  const client = () => window.sb || (typeof sb !== 'undefined' ? sb : (
+    window.supabase && window.SUPABASE_URL && window.SUPABASE_ANON_KEY
+      ? (window.sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY))
+      : null
+  ));
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .vl-tbl-wrap{overflow-x:auto;border-radius:14px;border:1px solid #2b2d3d;background:#12131a}
+    table.vl-tbl{width:100%;border-collapse:collapse;font-size:13px;color:#fff;min-width:680px}
+    .vl-tbl th,.vl-tbl td{padding:10px 12px;border-bottom:1px solid #232533;text-align:right;white-space:nowrap}
+    .vl-tbl th{background:#181924;font-weight:700}
+    .vl-badge{padding:3px 8px;border-radius:999px;font-size:11px;background:#27293b}
+  `;
+  document.head.appendChild(style);
+
+  const isAdminLoggedIn = () => {
+    const txt = document.body.innerText || '';
+    return /إضافة منتج|نشر المنتج|إجمالي الطلبات|المنتجات المنشورة/.test(txt) && !!document.querySelector('#adminPanel, #adminSection, .admin-panel, form#addProductForm, #addProductForm');
+  };
+
+  const applyView = () => {
+    const logged = isAdminLoggedIn();
+    const oldBar = document.getElementById('vlZimamBar');
+    const oldHost = document.getElementById('vlZimamHost');
+
+    if (!logged) {
+      if (oldBar) oldBar.style.display = 'none';
+      if (oldHost) oldHost.style.display = 'none';
+      return;
+    }
+
+    if (oldBar) oldBar.style.display = 'grid';
+    if (oldHost) oldHost.style.display = 'block';
+
+    const ordersView = document.getElementById('vlViewOrders');
+    const homeView = document.getElementById('vlViewHome');
+    const prodsView = document.getElementById('vlViewProds');
+    const statsView = document.getElementById('vlViewStats');
+    if (!ordersView || document.getElementById('vlOrdersTableMounted')) return;
+
+    ordersView.dataset.mounted = '1';
+    const marker = document.createElement('span');
+    marker.id = 'vlOrdersTableMounted';
+    ordersView.appendChild(marker);
+
+    const splitName = (full = '') => {
+      const parts = String(full).trim().split(/\s+/).filter(Boolean);
+      return { first: parts[0] || 'زبون', last: parts.slice(1).join(' ') || '-' };
+    };
+
+    const renderCleanOrdersTable = async () => {
+      const sbClient = client();
+      const box = document.getElementById('vlOrdersBox');
+      if (!sbClient || !box) return;
+      const { data, error } = await sbClient.from('commandes').select('*').order('cree', { ascending: false }).limit(100);
+      if (error) { box.innerHTML = `<p>${error.message}</p>`; return; }
+
+      const rows = (data || []).map(o => {
+        const { first, last } = splitName(o.nom || o.client_nom || '');
+        const lines = (o.lignes || []).map(x => `${x.nom || ''} (${x.quantite || 1})`).join('، ') || (o.produit || '-');
+        const place = [o.wilaya, o.adresse].filter(Boolean).join(' - ') || '-';
+        return `
+          <tr>
+            <td>${first}</td>
+            <td>${last}</td>
+            <td dir="ltr">${o.telephone || '-'}</td>
+            <td>${place}</td>
+            <td>${lines}</td>
+            <td>${o.total ?? 0} دج</td>
+            <td><span class="vl-badge">${o.statut || 'attente'}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      box.innerHTML = `
+        <div class="vl-tbl-wrap">
+          <table class="vl-tbl">
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>اللقب</th>
+                <th>الرقم</th>
+                <th>المكان</th>
+                <th>نوع المنتج</th>
+                <th>المجموع</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody>${rows || '<tr><td colspan="7">لا توجد طلبيات بعد.</td></tr>'}</tbody>
+          </table>
+        </div>
+      `;
+    };
+
+    const observerBtn = document.querySelector('#vlZimamBar [data-v="orders"]');
+    if (observerBtn) {
+      observerBtn.addEventListener('click', () => {
+        if (homeView) homeView.style.display = 'none';
+        if (prodsView) prodsView.style.display = 'none';
+        if (statsView) statsView.style.display = 'none';
+        ordersView.style.display = 'block';
+        renderCleanOrdersTable();
+      });
+    }
+
+    if (ordersView.style.display !== 'none') renderCleanOrdersTable();
+  };
+
+  setInterval(applyView, 900);
+})();
+</script>
 
