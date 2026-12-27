@@ -166,3 +166,179 @@
     });
 
     function renderProducts() {
+      const list = activeType === 'all' ? allProducts : allProducts.filter(p => p.type_produit === activeType);
+      const box = document.getElementById('products');
+      if (!list.length) { box.innerHTML = '<p class="meta">لا توجد منتجات منشورة بعد.</p>'; return; }
+      box.innerHTML = list.map(p => {
+        const img = (p.photos && p.photos[0]) || 'https://placehold.co/600x400/14161c/d4af37?text=VELORA';
+        const out = p.stock < 1;
+        return `
+          <article class="card">
+            ${out ? '<span class="badge">Épuisé</span>' : ''}
+            <img class="thumb" src="${img}" alt="${p.nom}" loading="lazy" onclick="openProduct('${p.id}')" />
+            <div class="body">
+              <b onclick="openProduct('${p.id}')" style="cursor:pointer">${p.nom}</b>
+              <div class="meta">${p.marque} • ${p.categorie} • المخزون: ${p.stock}</div>
+              <div class="price">${fmt(p.prix)}${p.description && !isNaN(Number(p.description)) ? `<span class="old-price">${fmt(Number(p.description))}</span>` : ''}</div>
+              <button class="btn" ${out ? 'disabled' : ''} onclick="openProduct('${p.id}')">${out ? 'Épuisé' : 'اشتري الآن'}</button>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    window.openProduct = id => {
+      const p = allProducts.find(x => x.id === id);
+      if (!p) return;
+      const photos = (p.photos && p.photos.length) ? p.photos : ['https://placehold.co/600x400/14161c/d4af37?text=VELORA'];
+      const sizes = (p.taille || 'S,M,L,XL').split(',').map(s => s.trim()).filter(Boolean);
+      const colors = (p.couleur || 'أسود,أبيض').split(',').map(s => s.trim()).filter(Boolean);
+      selSize = sizes[0] || '';
+      selColor = colors[0] || '';
+      const box = document.getElementById('modalBox');
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">${p.nom}</h3>
+          <button class="chip" onclick="closeModal()">✕</button>
+        </div>
+        <img id="mImg" class="thumb" style="height:260px;margin-top:10px;border-radius:12px" src="${photos[0]}" />
+        <div class="thumbs">${photos.map(u => `<img src="${u}" onclick="document.getElementById('mImg').src='${u}'" />`).join('')}</div>
+        <div class="price" style="margin-top:10px">${fmt(p.prix)}</div>
+        ${p.type_produit === 'vetement' ? `
+          <div class="meta" style="margin-top:8px">المقاس</div>
+          <div class="pill-row">${sizes.map((s, idx) => `<button type="button" class="pill ${idx===0?'active':''}" onclick="pickPill(this,'size','${s}')">${s}</button>`).join('')}</div>
+          <div class="meta" style="margin-top:8px">اللون</div>
+          <div class="pill-row">${colors.map((c, idx) => `<button type="button" class="pill ${idx===0?'active':''}" onclick="pickPill(this,'color','${c}')">${c}</button>`).join('')}</div>
+        ` : ''}
+        <button class="submit" onclick="addFromModal('${p.id}')">أضف للسلة</button>
+      `;
+      document.getElementById('modal').classList.add('open');
+    };
+
+    window.pickPill = (el, kind, val) => {
+      el.parentElement.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      if (kind === 'size') selSize = val; else selColor = val;
+    };
+
+    window.addFromModal = id => {
+      const p = allProducts.find(x => x.id === id);
+      const key = `${p.id}|${selSize}|${selColor}`;
+      const f = cart.find(x => x.key === key);
+      if (f) f.q += 1; else cart.push({ key, id: p.id, nom: p.nom, prix: p.prix, taille: selSize, couleur: selColor, q: 1 });
+      closeModal();
+      renderCart();
+      scrollToCart();
+    };
+
+    window.renderTotals = () => {
+      const sub = cart.reduce((a, b) => a + b.prix * b.q, 0);
+      const wName = document.getElementById('wilaya').value;
+      const w = wilayas.find(x => x.wilaya === wName);
+      const ship = cart.length && w ? (mode === 'domicile' ? w.domicile : w.bureau) : 0;
+      const total = sub + ship;
+      document.getElementById('subTotal').textContent = fmt(sub);
+      document.getElementById('shipFee').textContent = fmt(ship);
+      document.getElementById('grandTotal').textContent = fmt(total);
+      document.getElementById('submitBtn').textContent = `تأكيد الطلب — ${fmt(total)}`;
+    };
+
+    function renderCart() {
+      const el = document.getElementById('cartItems');
+      const count = cart.reduce((a, b) => a + b.q, 0);
+      const sum = cart.reduce((a, b) => a + b.prix * b.q, 0);
+      document.getElementById('fabSummary').textContent = `السلة: ${count} منتج • ${fmt(sum)}`;
+      el.textContent = cart.length
+        ? cart.map(x => `${x.nom} ${x.taille ? '[' + x.taille + ']' : ''} ${x.couleur ? '(' + x.couleur + ')' : ''} × ${x.q}`).join(' — ')
+        : 'السلة فارغة';
+      renderTotals();
+    }
+
+    window.checkout = async () => {
+      const msg = document.getElementById('msg');
+      const { data, error } = await sb.rpc('commander', {
+        p_nom: document.getElementById('nom').value, p_tel: document.getElementById('tel').value,
+        p_wilaya: document.getElementById('wilaya').value, p_commune: document.getElementById('commune').value,
+        p_adresse: document.getElementById('adresse').value, p_mode: mode,
+        p_lignes: cart.map(x => ({ id: x.id, taille: x.taille, couleur: x.couleur, q: x.q }))
+      });
+      if (error) { msg.textContent = 'خطأ: ' + error.message; return; }
+      msg.textContent = 'تم تسجيل طلبك — رقم الطلب: ' + data;
+      cart = []; renderCart();
+    };
+
+    window.adminLogin = async () => {
+      const { error } = await sb.auth.signInWithPassword({
+        email: document.getElementById('admEmail').value, password: document.getElementById('admPass').value
+      });
+      if (error) { alert(error.message); return; }
+      document.getElementById('loginBox').classList.add('hidden');
+      document.getElementById('adminPanel').classList.remove('hidden');
+      loadOrders();
+    };
+
+    window.uploadFiles = async files => {
+      const msg = document.getElementById('adminMsg');
+      msg.textContent = 'جاري رفع الصور...';
+      const urls = [];
+      for (const f of files) {
+        const path = `${Date.now()}-${f.name.replace(/\s+/g,'_')}`;
+        const { error } = await sb.storage.from('produits').upload(path, f, { upsert: false });
+        if (error) { msg.textContent = 'خطأ رفع: ' + error.message; return; }
+        const { data } = sb.storage.from('produits').getPublicUrl(path);
+        urls.push(data.publicUrl);
+      }
+      const cur = document.getElementById('pPhotos').value.trim();
+      document.getElementById('pPhotos').value = [cur, ...urls].filter(Boolean).join(', ');
+      msg.textContent = 'تم رفع الصور وإضافة روابطها!';
+    };
+
+    window.addProduct = async () => {
+      const photos = document.getElementById('pPhotos').value.split(',').map(s => s.trim()).filter(Boolean);
+      const oldP = document.getElementById('pOldPrix').value.trim();
+      const { error } = await sb.from('produits').insert({
+        type_produit: document.getElementById('pType').value, nom: document.getElementById('pNom').value,
+        marque: document.getElementById('pMarque').value, prix: Number(document.getElementById('pPrix').value),
+        description: oldP, categorie: document.getElementById('pCat').value,
+        stock: Number(document.getElementById('pStock').value),
+        taille: document.getElementById('pTaille').value, couleur: document.getElementById('pCouleur').value,
+        photos, publie: true
+      });
+      document.getElementById('adminMsg').textContent = error ? 'خطأ: ' + error.message : 'تم نشر المنتج بنجاح!';
+      load();
+    };
+
+    async function loadOrders() {
+      const { data, error } = await sb.from('commandes').select('*').order('cree', { ascending: false });
+      if (error) { document.getElementById('ordersList').textContent = error.message; return; }
+      const list = data || [];
+      document.getElementById('stCount').textContent = list.length;
+      document.getElementById('stDone').textContent = list.filter(o => ['confirmee','preparation','expediee','livree'].includes(o.statut)).length;
+      document.getElementById('stSales').textContent = fmt(list.filter(o => o.statut !== 'annulee').reduce((a, b) => a + b.total, 0));
+      document.getElementById('ordersList').innerHTML = list.map(o => `
+        <div class="order">
+          <b>${o.numero}</b> — ${o.nom} (${o.tel}) — ${o.wilaya} / ${o.mode} — <b>${fmt(o.total)}</b> — <i>${o.statut}</i>
+          <select style="margin-top:6px" onchange="changeStatus('${o.id}', this.value)">
+            ${['attente','confirmee','preparation','expediee','livree','annulee'].map(s => `<option value="${s}" ${o.statut===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+        </div>`).join('');
+    }
+
+    window.changeStatus = async (id, statut) => {
+      const { error } = await sb.rpc('changer_statut', { p_id: id, p_statut: statut });
+      if (error) alert(error.message); else loadOrders();
+    };
+
+    async function load() {
+      const { data: wData } = await sb.from('livraison').select('*').order('wilaya');
+      wilayas = wData || [];
+      document.getElementById('wilaya').innerHTML = wilayas.map(w => `<option value="${w.wilaya}">${w.wilaya}</option>`).join('');
+      const { data, error } = await sb.from('produits').select('*').eq('publie', true).order('cree', { ascending: false });
+      if (error) { document.getElementById('products').textContent = 'خطأ: ' + error.message; return; }
+      allProducts = data || [];
+      renderProducts();
+      renderTotals();
+    }
+    load();
+  </script>
+</body>
+</html>
