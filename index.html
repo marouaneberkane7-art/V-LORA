@@ -349,199 +349,139 @@
 </html>
 <script>
 (() => {
-  const WA_PHONE = '213666521318';
+  const initAdminProductsTab = () => {
+    if (typeof sb === 'undefined' || document.getElementById('vlZimamProductsView')) return;
 
-  const ensureModal = () => {
-    if (document.getElementById('vlAdminModal')) return;
-    const m = document.createElement('div');
-    m.id = 'vlAdminModal';
-    m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:9999;padding:12px';
-    m.innerHTML = '<div id="vlAdminBox" style="background:#121218;color:#fff;width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:16px;padding:16px;border:1px solid #2b2b38"></div>';
-    document.body.appendChild(m);
-  };
+    const modal = document.createElement('div');
+    modal.id = 'vlZimamModal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:9999;padding:12px';
+    modal.innerHTML = '<div id="vlZimamBox" style="background:#121218;color:#fff;width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:16px;padding:16px;border:1px solid #2b2b38"></div>';
+    document.body.appendChild(modal);
 
-  const renderAdminProducts = async () => {
-    ensureModal();
-    const panel = document.querySelector('#adminPanel, #adminSection, .admin-panel');
-    if (!panel || typeof sb === 'undefined') return;
+    const view = document.createElement('section');
+    view.id = 'vlZimamProductsView';
+    view.style.cssText = 'margin:16px 0;padding:14px;border-radius:16px;background:#14141c;color:#fff;border:1px solid #2b2b3a';
+    view.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0">المنتجات</h3>
+        <button id="vlRefreshProds" style="padding:6px 10px;border-radius:8px;border:0;background:#2563eb;color:#fff;cursor:pointer">تحديث</button>
+      </div>
+      <div id="vlZimamProdList"></div>
+    `;
 
-    let wrap = document.getElementById('vlProductsManager');
-    if (!wrap) {
-      wrap = document.createElement('div');
-      wrap.id = 'vlProductsManager';
-      wrap.style.marginTop = '16px';
-      wrap.innerHTML = '<h4>المنتجات (تعديل / حذف)</h4><div id="vlProdCards"></div>';
-      panel.appendChild(wrap);
-    }
+    const headings = Array.from(document.querySelectorAll('h1,h2,h3,h4,button,div'));
+    const adminAnchor = headings.find(el => /لوحة المدير|إضافة منتج/.test(el.textContent || ''))?.parentElement || document.body;
+    adminAnchor.appendChild(view);
 
-    const { data, error } = await sb.from('produits').select('*').order('id', { ascending: false });
-    if (error) return;
-    const box = document.getElementById('vlProdCards');
-    box.innerHTML = (data || []).map(p => {
-      const thumb = (Array.isArray(p.photos) && p.photos[0]) || p.image_url || '';
-      return `
-        <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;background:#181822;border:1px solid #2d2d3b;border-radius:12px;padding:10px;margin-top:8px">
-          <div style="display:flex;gap:10px;align-items:center">
-            <img src="${thumb}" style="width:52px;height:52px;object-fit:cover;border-radius:8px;background:#0d0d12">
-            <div>
-              <b>${p.nom || ''}</b><br>
-              <small>${p.prix || 0} دج • المخزون: ${p.stock ?? 0}</small>
+    const loadList = async () => {
+      const { data, error } = await sb.from('produits').select('*').order('id', { ascending: false });
+      const list = document.getElementById('vlZimamProdList');
+      if (error || !list) return;
+      list.innerHTML = (data || []).map(p => {
+        const img = (Array.isArray(p.photos) && p.photos[0]) || p.image_url || '';
+        return `
+          <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;background:#191924;border:1px solid #2c2c3c;border-radius:12px;padding:10px;margin-top:8px">
+            <div style="display:flex;gap:10px;align-items:center">
+              <img src="${img}" style="width:54px;height:54px;object-fit:cover;border-radius:8px;background:#0d0d12">
+              <div>
+                <b>${p.nom || ''}</b><br>
+                <small>${p.prix || 0} دج • المخزون: ${p.stock ?? 0} • ${p.publie === false ? 'مخفي' : 'نشط'}</small>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button onclick="vlEditProd('${p.id}')" style="padding:7px 10px;border-radius:8px;border:0;background:#2563eb;color:#fff;cursor:pointer">تعديل</button>
+              <button onclick="vlConfirmDel('${p.id}','${(p.nom || '').replace(/'/g,"")}')" style="padding:7px 10px;border-radius:8px;border:0;background:#dc2626;color:#fff;cursor:pointer">حذف</button>
             </div>
           </div>
-          <div style="display:flex;gap:6px">
-            <button onclick="vlOpenEdit('${p.id}')" style="padding:7px 10px;border-radius:8px;border:0;background:#2563eb;color:#fff;cursor:pointer">تعديل</button>
-            <button onclick="vlAskDelete('${p.id}', '${(p.nom || '').replace(/'/g,"")}')" style="padding:7px 10px;border-radius:8px;border:0;background:#dc2626;color:#fff;cursor:pointer">حذف</button>
-          </div>
+        `;
+      }).join('');
+    };
+
+    window.vlConfirmDel = (id, nom) => {
+      const box = document.getElementById('vlZimamBox');
+      box.innerHTML = `
+        <h3 style="margin-top:0">حذف المنتج؟</h3>
+        <p>هل أنت متأكد من حذف "${nom}"؟ لا يمكن التراجع عن هذا الإجراء.</p>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button onclick="document.getElementById('vlZimamModal').style.display='none'" style="padding:9px 14px;border-radius:8px;border:1px solid #444;background:#222;color:#fff">إلغاء</button>
+          <button id="vlDelNow" style="padding:9px 14px;border-radius:8px;border:0;background:#dc2626;color:#fff">حذف الآن</button>
         </div>
       `;
-    }).join('');
-  };
-
-  window.vlAskDelete = (id, name) => {
-    ensureModal();
-    const m = document.getElementById('vlAdminModal');
-    const box = document.getElementById('vlAdminBox');
-    box.innerHTML = `
-      <h3 style="margin-top:0">حذف المنتج؟</h3>
-      <p>هل أنت متأكد من حذف "${name}"؟ لا يمكن التراجع.</p>
-      <div style="display:flex;gap:8px;justify-content:flex-end">
-        <button onclick="document.getElementById('vlAdminModal').style.display='none'" style="padding:9px 14px;border-radius:8px;border:1px solid #444;background:#222;color:#fff">إلغاء</button>
-        <button id="vlDoDel" style="padding:9px 14px;border-radius:8px;border:0;background:#dc2626;color:#fff">حذف الآن</button>
-      </div>
-    `;
-    m.style.display = 'flex';
-    document.getElementById('vlDoDel').onclick = async () => {
-      const { error } = await sb.from('produits').delete().eq('id', id);
-      if (error) return alert(error.message);
-      m.style.display = 'none';
-      if (typeof loadProducts === 'function') loadProducts();
-      renderAdminProducts();
+      modal.style.display = 'flex';
+      document.getElementById('vlDelNow').onclick = async () => {
+        const { error } = await sb.from('produits').delete().eq('id', id);
+        if (error) return alert(error.message);
+        modal.style.display = 'none';
+        loadList();
+        if (typeof loadProducts === 'function') loadProducts();
+      };
     };
-  };
 
-  window.vlOpenEdit = async (id) => {
-    ensureModal();
-    const m = document.getElementById('vlAdminModal');
-    const box = document.getElementById('vlAdminBox');
-    const { data: p, error } = await sb.from('produits').select('*').eq('id', id).single();
-    if (error || !p) return alert(error?.message || 'تعذر الفتح');
-
-    let photos = Array.isArray(p.photos) ? [...p.photos] : (p.image_url ? [p.image_url] : []);
-    const drawThumbs = () => photos.map((u, i) => `
-      <div style="position:relative;display:inline-block;margin:4px">
-        <img src="${u}" style="width:64px;height:64px;object-fit:cover;border-radius:8px">
-        <button type="button" data-rm="${i}" style="position:absolute;top:-6px;right:-6px;border:0;border-radius:999px;background:#dc2626;color:#fff;width:20px;height:20px;cursor:pointer">×</button>
-      </div>
-    `).join('');
-
-    box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <h3 style="margin:0">تعديل ${p.nom || ''}</h3>
-        <button onclick="document.getElementById('vlAdminModal').style.display='none'" style="padding:5px 10px;border-radius:8px;border:0;background:#333;color:#fff">إغلاق</button>
-      </div>
-      <div id="vlEditThumbs" style="margin-top:10px">${drawThumbs()}</div>
-      <input id="vlAddFiles" type="file" accept="image/*" multiple style="margin-top:8px;width:100%">
-      <input id="vlEdNom" value="${(p.nom || '').replace(/"/g,'&quot;')}" placeholder="اسم المنتج" style="width:100%;padding:9px;margin-top:8px;border-radius:8px;background:#1c1c26;color:#fff;border:1px solid #333">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-        <input id="vlEdPrix" type="number" value="${p.prix ?? 0}" placeholder="السعر" style="padding:9px;border-radius:8px;background:#1c1c26;color:#fff;border:1px solid #333">
-        <input id="vlEdStock" type="number" value="${p.stock ?? 0}" placeholder="المخزون" style="padding:9px;border-radius:8px;background:#1c1c26;color:#fff;border:1px solid #333">
-      </div>
-      <label style="display:flex;gap:8px;align-items:center;margin-top:10px">
-        <input id="vlEdPub" type="checkbox" ${p.publie !== false ? 'checked' : ''}> ظاهر في المتجر
-      </label>
-      <button id="vlSaveEdit" style="width:100%;padding:11px;margin-top:12px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;cursor:pointer">حفظ التغييرات</button>
-    `;
-    m.style.display = 'flex';
-
-    const bindRm = () => {
-      box.querySelectorAll('[data-rm]').forEach(btn => btn.onclick = () => {
-        photos.splice(Number(btn.dataset.rm), 1);
-        document.getElementById('vlEditThumbs').innerHTML = drawThumbs();
-        bindRm();
-      });
-    };
-    bindRm();
-
-    document.getElementById('vlSaveEdit').onclick = async () => {
-      const files = Array.from(document.getElementById('vlAddFiles').files || []);
-      for (const f of files) {
-        const path = `${Date.now()}-${Math.random().toString(36).slice(2)}-${f.name.replace(/\s+/g,'_')}`;
-        const { error: upErr } = await sb.storage.from('produits').upload(path, f);
-        if (upErr) return alert(upErr.message);
-        const { data: pub } = sb.storage.from('produits').getPublicUrl(path);
-        if (pub?.publicUrl) photos.push(pub.publicUrl);
-      }
-      const { error: updErr } = await sb.from('produits').update({
-        nom: document.getElementById('vlEdNom').value.trim(),
-        prix: Number(document.getElementById('vlEdPrix').value || 0),
-        stock: Number(document.getElementById('vlEdStock').value || 0),
-        publie: document.getElementById('vlEdPub').checked,
-        photos,
-        image_url: photos[0] || ''
-      }).eq('id', id);
-      if (updErr) return alert(updErr.message);
-      m.style.display = 'none';
-      if (typeof loadProducts === 'function') loadProducts();
-      renderAdminProducts();
-    };
-  };
-
-  const wa = document.createElement('a');
-  wa.href = `https://wa.me/${WA_PHONE}`;
-  wa.target = '_blank';
-  wa.rel = 'noopener';
-  wa.textContent = 'تواصل معنا';
-  wa.style.cssText = 'position:fixed;bottom:74px;left:14px;z-index:998;background:#16a34a;color:#fff;padding:10px 14px;border-radius:999px;text-decoration:none;font-weight:700';
-  if (!document.getElementById('vlWaFab')) { wa.id = 'vlWaFab'; document.body.appendChild(wa); }
-
-  setTimeout(renderAdminProducts, 900);
-})();
-</script>
-<script>
-(() => {
-  const mount = async () => {
-    if (typeof sb === 'undefined' || document.getElementById('vlProductsTab')) return;
-    const anchor = document.querySelector('#adminPanel, #adminSection, .admin-panel, form') || document.body;
-
-    const section = document.createElement('section');
-    section.id = 'vlProductsTab';
-    section.style.cssText = 'margin:16px 0;padding:14px;border-radius:14px;background:#14141c;color:#fff;border:1px solid #2b2b3a';
-    section.innerHTML = '<h3 style="margin:0 0 10px">إدارة المنتجات</h3><div id="vlProductsRows"></div>';
-    anchor.appendChild(section);
-
-    const loadRows = async () => {
-      const { data, error } = await sb.from('produits').select('id,nom,prix,stock,publie').order('id', { ascending: false });
-      const rows = document.getElementById('vlProductsRows');
-      if (error || !rows) return;
-      rows.innerHTML = (data || []).map(p => `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;border-bottom:1px solid #262634">
-          <span><b>${p.nom || ''}</b> — ${p.prix || 0} دج (${p.stock ?? 0})</span>
-          <div style="display:flex;gap:6px">
-            <button onclick="vlTogglePub('${p.id}', ${p.publie === false})" style="padding:6px 10px;border-radius:8px;border:0;background:#2563eb;color:#fff;cursor:pointer">${p.publie === false ? 'إظهار' : 'إخفاء'}</button>
-            <button onclick="vlDelProd('${p.id}')" style="padding:6px 10px;border-radius:8px;border:0;background:#dc2626;color:#fff;cursor:pointer">حذف</button>
-          </div>
+    window.vlEditProd = async (id) => {
+      const { data: p, error } = await sb.from('produits').select('*').eq('id', id).single();
+      if (error || !p) return alert(error?.message || 'تعذر الفتح');
+      let photos = Array.isArray(p.photos) ? [...p.photos] : (p.image_url ? [p.image_url] : []);
+      const box = document.getElementById('vlZimamBox');
+      const renderThumbs = () => photos.map((u, i) => `
+        <div style="position:relative;display:inline-block;margin:4px">
+          <img src="${u}" style="width:64px;height:64px;object-fit:cover;border-radius:8px">
+          <button type="button" data-rm="${i}" style="position:absolute;top:-6px;right:-6px;border:0;border-radius:999px;background:#dc2626;color:#fff;width:20px;height:20px;cursor:pointer">×</button>
         </div>
       `).join('');
+
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">${p.nom || ''}</h3>
+          <button onclick="document.getElementById('vlZimamModal').style.display='none'" style="padding:5px 10px;border-radius:8px;border:0;background:#333;color:#fff">إغلاق</button>
+        </div>
+        <div id="vlThumbsEdit" style="margin-top:10px">${renderThumbs()}</div>
+        <input id="vlUploadEdit" type="file" accept="image/*" multiple style="margin-top:8px;width:100%">
+        <input id="vlNomEdit" value="${(p.nom || '').replace(/"/g,'&quot;')}" placeholder="اسم المنتج" style="width:100%;padding:9px;margin-top:8px;border-radius:8px;background:#1c1c26;color:#fff;border:1px solid #333">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+          <input id="vlPrixEdit" type="number" value="${p.prix ?? 0}" placeholder="السعر" style="padding:9px;border-radius:8px;background:#1c1c26;color:#fff;border:1px solid #333">
+          <input id="vlStockEdit" type="number" value="${p.stock ?? 0}" placeholder="المخزون" style="padding:9px;border-radius:8px;background:#1c1c26;color:#fff;border:1px solid #333">
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:10px">
+          <input id="vlPubEdit" type="checkbox" ${p.publie !== false ? 'checked' : ''}> ظاهر في المتجر
+        </label>
+        <button id="vlSaveEditBtn" style="width:100%;padding:11px;margin-top:12px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;cursor:pointer">حفظ التغييرات</button>
+      `;
+      modal.style.display = 'flex';
+      const bindRm = () => box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+        photos.splice(Number(b.dataset.rm), 1);
+        document.getElementById('vlThumbsEdit').innerHTML = renderThumbs();
+        bindRm();
+      });
+      bindRm();
+
+      document.getElementById('vlSaveEditBtn').onclick = async () => {
+        const files = Array.from(document.getElementById('vlUploadEdit').files || []);
+        for (const f of files) {
+          const path = `${Date.now()}-${Math.random().toString(36).slice(2)}-${f.name.replace(/\s+/g,'_')}`;
+          const { error: upErr } = await sb.storage.from('produits').upload(path, f);
+          if (upErr) return alert(upErr.message);
+          const { data: pub } = sb.storage.from('produits').getPublicUrl(path);
+          if (pub?.publicUrl) photos.push(pub.publicUrl);
+        }
+        const { error: updErr } = await sb.from('produits').update({
+          nom: document.getElementById('vlNomEdit').value.trim(),
+          prix: Number(document.getElementById('vlPrixEdit').value || 0),
+          stock: Number(document.getElementById('vlStockEdit').value || 0),
+          publie: document.getElementById('vlPubEdit').checked,
+          photos,
+          image_url: photos[0] || ''
+        }).eq('id', id);
+        if (updErr) return alert(updErr.message);
+        modal.style.display = 'none';
+        loadList();
+        if (typeof loadProducts === 'function') loadProducts();
+      };
     };
 
-    window.vlTogglePub = async (id, nextState) => {
-      const { error } = await sb.from('produits').update({ publie: nextState }).eq('id', id);
-      if (error) return alert(error.message);
-      loadRows();
-      if (typeof loadProducts === 'function') loadProducts();
-    };
-
-    window.vlDelProd = async (id) => {
-      if (!confirm('حذف المنتج نهائيًا؟')) return;
-      const { error } = await sb.from('produits').delete().eq('id', id);
-      if (error) return alert(error.message);
-      loadRows();
-      if (typeof loadProducts === 'function') loadProducts();
-    };
-
-    loadRows();
+    document.getElementById('vlRefreshProds').onclick = loadList;
+    loadList();
   };
 
-  setTimeout(mount, 1000);
+  setInterval(initAdminProductsTab, 1200);
 })();
 </script>
