@@ -497,3 +497,51 @@
   setTimeout(renderAdminProducts, 900);
 })();
 </script>
+<script>
+(() => {
+  const mount = async () => {
+    if (typeof sb === 'undefined' || document.getElementById('vlProductsTab')) return;
+    const anchor = document.querySelector('#adminPanel, #adminSection, .admin-panel, form') || document.body;
+
+    const section = document.createElement('section');
+    section.id = 'vlProductsTab';
+    section.style.cssText = 'margin:16px 0;padding:14px;border-radius:14px;background:#14141c;color:#fff;border:1px solid #2b2b3a';
+    section.innerHTML = '<h3 style="margin:0 0 10px">إدارة المنتجات</h3><div id="vlProductsRows"></div>';
+    anchor.appendChild(section);
+
+    const loadRows = async () => {
+      const { data, error } = await sb.from('produits').select('id,nom,prix,stock,publie').order('id', { ascending: false });
+      const rows = document.getElementById('vlProductsRows');
+      if (error || !rows) return;
+      rows.innerHTML = (data || []).map(p => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;border-bottom:1px solid #262634">
+          <span><b>${p.nom || ''}</b> — ${p.prix || 0} دج (${p.stock ?? 0})</span>
+          <div style="display:flex;gap:6px">
+            <button onclick="vlTogglePub('${p.id}', ${p.publie === false})" style="padding:6px 10px;border-radius:8px;border:0;background:#2563eb;color:#fff;cursor:pointer">${p.publie === false ? 'إظهار' : 'إخفاء'}</button>
+            <button onclick="vlDelProd('${p.id}')" style="padding:6px 10px;border-radius:8px;border:0;background:#dc2626;color:#fff;cursor:pointer">حذف</button>
+          </div>
+        </div>
+      `).join('');
+    };
+
+    window.vlTogglePub = async (id, nextState) => {
+      const { error } = await sb.from('produits').update({ publie: nextState }).eq('id', id);
+      if (error) return alert(error.message);
+      loadRows();
+      if (typeof loadProducts === 'function') loadProducts();
+    };
+
+    window.vlDelProd = async (id) => {
+      if (!confirm('حذف المنتج نهائيًا؟')) return;
+      const { error } = await sb.from('produits').delete().eq('id', id);
+      if (error) return alert(error.message);
+      loadRows();
+      if (typeof loadProducts === 'function') loadProducts();
+    };
+
+    loadRows();
+  };
+
+  setTimeout(mount, 1000);
+})();
+</script>
