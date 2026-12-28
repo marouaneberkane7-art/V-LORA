@@ -4,6 +4,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -13,18 +14,51 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Setup Android SDK & Bubblewrap
+      - name: Build TWA APK
         env:
+          JAVA_HOME: ${{ env.JAVA_HOME }}
           ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
           npm i -g @bubblewrap/cli
           mkdir -p twa && cd twa
           keytool -genkeypair -v -keystore ./velora.keystore -alias velora -keyalg RSA -keysize 2048 -validity 10000 -storepass velora123 -keypass velora123 -dname "CN=VELORA, OU=Store, O=VELORA, L=Algiers, S=Algiers, C=DZ"
-          yes | bubblewrap init --manifest=https://v-lora-two.vercel.app/manifest.json || true
-          if [ -f twa-manifest.json ]; then
-            node -e 'const fs=require("fs");const m=JSON.parse(fs.readFileSync("twa-manifest.json","utf8"));m.signingKey={path:"./velora.keystore",alias:"velora"};fs.writeFileSync("twa-manifest.json",JSON.stringify(m,null,2));'
-            yes | bubblewrap build || true
-          fi
+          cat > twa-manifest.json << 'EOF'
+          {
+            "packageId": "com.velora.store",
+            "host": "v-lora-two.vercel.app",
+            "name": "VÉLORA",
+            "launcherName": "VÉLORA",
+            "display": "standalone",
+            "orientation": "portrait",
+            "themeColor": "#090a0f",
+            "navigationColor": "#090a0f",
+            "navigationColorDark": "#090a0f",
+            "navigationDividerColor": "#090a0f",
+            "navigationDividerColorDark": "#090a0f",
+            "backgroundColor": "#090a0f",
+            "enableNotifications": false,
+            "startUrl": "/",
+            "iconUrl": "https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png",
+            "maskableIconUrl": "https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png",
+            "appVersionCode": 1,
+            "appVersionName": "1.0.0",
+            "signingKey": {
+              "path": "./velora.keystore",
+              "alias": "velora"
+            },
+            "shortcuts": [],
+            "generatorApp": "bubblewrap-cli",
+            "webManifestUrl": "https://v-lora-two.vercel.app/manifest.json",
+            "fallbackType": "customtabs",
+            "enableSiteSettingsShortcut": true,
+            "isChromeOSOnly": false,
+            "isMetaQuest": false,
+            "fullScopeUrl": "https://v-lora-two.vercel.app/",
+            "minSdkVersion": 21,
+            "orientationLock": "portrait"
+          }
+          EOF
+          printf "velora123\nvelora123\n" | bubblewrap build --skipPwaValidation || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
