@@ -1496,4 +1496,44 @@
   else document.addEventListener('DOMContentLoaded', mountSplash, { once: true });
 })();
 </script>
+<script>
+(() => {
+  const BG_URL = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
+
+  const enforceBg = () => {
+    let style = document.getElementById('vlBgForce');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'vlBgForce';
+      document.head.appendChild(style);
+    }
+    style.textContent = `
+      html, body:not(.light-mode) {
+        background-color: #090a0f !important;
+        background-image:
+          linear-gradient(180deg, rgba(9,10,15,.78) 0%, rgba(9,10,15,.90) 100%),
+          url("${BG_URL}") !important;
+        background-size: cover !important;
+        background-position: center !important;
+        background-repeat: no-repeat !important;
+        background-attachment: scroll !important;
+      }
+      body:not(.light-mode) .card,
+      body:not(.light-mode) .product,
+      body:not(.light-mode) [class*="product-card"],
+      body:not(.light-mode) main article,
+      body:not(.light-mode) [class*="grid"] > div:has(img) {
+        background: rgba(15, 16, 24, 0.88) !important;
+        border: 1px solid rgba(212, 175, 55, 0.24) !important;
+        border-radius: 16px !important;
+        box-shadow: 0 16px 34px -12px rgba(0, 0, 0, 0.88) !important;
+      }
+    `;
+  };
+
+  enforceBg();
+  setInterval(enforceBg, 1000);
+  new MutationObserver(enforceBg).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
 
