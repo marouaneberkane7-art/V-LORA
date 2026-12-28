@@ -1254,6 +1254,47 @@
   new MutationObserver(renderSocialBar).observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
+<script>
+(() => {
+  const addAddressCol = () => {
+    const table = Array.from(document.querySelectorAll('table')).find(t =>
+      /هاتف|الهاتف|الولاية|المنتج|العميل/.test(t.textContent || '') && t.querySelector('thead th')
+    );
+    if (!table || table.dataset.vlAddrDone) return;
+
+    const headRow = table.querySelector('thead tr');
+    if (!headRow) return;
+    if (!Array.from(headRow.children).some(th => /العنوان/.test(th.textContent || ''))) {
+      const th = document.createElement('th');
+      th.textContent = 'العنوان';
+      const lastTh = headRow.lastElementChild;
+      lastTh ? headRow.insertBefore(th, lastTh) : headRow.appendChild(th);
+    }
+
+    const syncRows = () => {
+      table.querySelectorAll('tbody tr').forEach((tr) => {
+        const tds = Array.from(tr.children);
+        if (tds.length < 2 || tr.dataset.vlAddrRow) return;
+        const addrText = tr.dataset.adresse || tr.dataset.address ||
+          ((tr.textContent || '').match(/(?:عنوان|adresse)\s*[:：]\s*([^\n|]+)/i)?.[1] || '—').trim();
+        const td = document.createElement('td');
+        td.textContent = addrText;
+        td.style.cssText = 'max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+        td.title = addrText;
+        const lastTd = tr.lastElementChild;
+        lastTd ? tr.insertBefore(td, lastTd) : tr.appendChild(td);
+        tr.dataset.vlAddrRow = '1';
+      });
+    };
+
+    table.dataset.vlAddrDone = '1';
+    syncRows();
+    new MutationObserver(syncRows).observe(table.tBodies[0] || table, { childList: true, subtree: true });
+  };
+
+  setInterval(addAddressCol, 800);
+})();
+</script>
 
 
 
