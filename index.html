@@ -585,65 +585,131 @@
 </script>
 <script>
 (() => {
-  const getShip = (box) => {
-    const wName = box.querySelector('#cWilaya')?.value;
-    const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
-    const isBur = box.querySelector('#cBur')?.classList.contains('active');
-    return isBur ? Number(w.bureau || 400) : Number(w.domicile || 600);
+  const getSB = () => window.sb || (typeof sb !== 'undefined' ? sb : null);
+  const DEFAULT_VOLS = ['10ml', '15ml', '20ml', '30ml', '50ml', '60ml', '75ml', '100ml', '125ml', '200ml'];
+
+  const buildPerfumeGrid = () => {
+    const grid = document.querySelector('#tabAdd .grid-in');
+    const typeSel = document.getElementById('pType');
+    if (!grid || !typeSel || document.getElementById('vlPerfume10Grid')) return;
+
+    const oldPerf = document.getElementById('pPerfumePrices');
+    if (oldPerf) oldPerf.remove();
+
+    const wrap = document.createElement('div');
+    wrap.id = 'vlPerfume10Grid';
+    wrap.style.cssText = 'grid-column:1/-1;background:#0c0f16;border:1px solid var(--border);border-radius:14px;padding:12px;margin-top:6px';
+    wrap.innerHTML = `
+      <div class="muted" style="margin-bottom:8px;color:var(--gold);font-weight:700">أسعار أحجام العطر (10 خيارات — اكتب السعر دج لكل حجم)</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
+        ${DEFAULT_VOLS.map((vol, i) => `
+          <div>
+            <small class="muted">${vol}</small>
+            <input type="number" data-vol="${vol}" id="perfP_${i}" placeholder="مثال: 300" />
+          </div>
+        `).join('')}
+      </div>
+    `;
+    wrap.style.display = typeSel.value === 'parfum' ? '' : 'none';
+    grid.appendChild(wrap);
+
+    const toggle = () => { wrap.style.display = typeSel.value === 'parfum' ? '' : 'none'; };
+    typeSel.addEventListener('change', toggle);
+    setInterval(toggle, 500);
   };
 
-  const applyPerfumeSelection = () => {
-    const box = document.getElementById('editBox');
-    if (!box) return;
-    const active = box.querySelector('.pill.active[data-perf-price]');
-    if (!active) return;
-
-    const unit = Number(active.dataset.perfPrice || 0);
-    const ship = getShip(box);
-    const total = unit + ship;
-
-    const h3 = box.querySelector('h3');
-    if (h3) {
-      const baseName = (h3.textContent || '').split('—')[0].trim();
-      h3.textContent = `${baseName} — ${unit.toLocaleString('fr-DZ')} دج`;
-    }
-
-    const totalEl = box.querySelector('#cTotal');
-    if (totalEl) {
-      totalEl.textContent = `المنتج: ${unit.toLocaleString('fr-DZ')} دج | Livraison: ${ship.toLocaleString('fr-DZ')} دج | المجموع: ${total.toLocaleString('fr-DZ')} دج`;
-    }
-  };
-
-  const cleanPerfumePills = () => {
-    const box = document.getElementById('editBox');
-    if (!box) return;
-    box.querySelectorAll('.pill').forEach(btn => {
-      const raw = btn.textContent.trim();
-      if (!raw.includes('PERF_OPT:') && !/ml\d/i.test(raw)) return;
-      const cleaned = raw.replace(/^PERF_OPT:/i, '');
-      const parts = cleaned.split(',').map(s => s.trim()).filter(Boolean);
-      const container = btn.parentElement;
-      if (!container || container.dataset.perfCleaned) return;
-      container.dataset.perfCleaned = '1';
-      container.innerHTML = parts.map((item, i) => {
-        const m = item.match(/^(.+?):(\d+)(?:da)?$/i);
-        const label = m ? `${m[1]} — ${m[2]} دج` : item;
-        const price = m ? Number(m[2]) : 0;
-        return `<button type="button" class="pill ${i===0?'active':''}" data-perf-price="${price}">${label}</button>`;
-      }).join('');
-      container.querySelectorAll('[data-perf-price]').forEach(b => b.onclick = () => {
-        container.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
-        b.classList.add('active');
-        applyPerfumeSelection();
-      });
-      applyPerfumeSelection();
+  const collectPerfumeSpec = () => {
+    const items = [];
+    document.querySelectorAll('#vlPerfume10Grid input[data-vol]').forEach(inp => {
+      const val = Number(inp.value || 0);
+      if (val > 0) items.push(`${inp.dataset.vol}:${val}`);
     });
+    return items.length ? `PERF_OPT:${items.join(',')}` : '';
+  };
+
+  const patchAdd = () => {
+    if (typeof window.addProduct !== 'function' || window.addProduct.__vl10) return;
+    const orig = window.addProduct;
+    window.addProduct = async function (...args) {
+      const typeVal = document.getElementById('pType')?.value;
+      const prixEl = document.getElementById('pPrix');
+      const tailleEl = document.getElementById('pTaille');
+      const spec = typeVal === 'parfum' ? collectPerfumeSpec() : '';
+
+      if (spec) {
+        const firstPrice = Number(spec.slice(9).split(',')[0].split(':')[1] || 0);
+        if (prixEl && (!Number(prixEl.value) || Number(prixEl.value) <= 0) && firstPrice > 0) {
+          prixEl.value = String(firstPrice);
+        }
+        if (tailleEl) tailleEl.dataset.prev = tailleEl.value, tailleEl.value = spec;
+      }
+
+      await orig.apply(this, args);
+
+      if (spec) {
+        const sbClient = getSB();
+        const nom = document.getElementById('pNom')?.value.trim();
+        if (sbClient && nom) {
+          await sbClient.from('produits').update({ taille: spec }).eq('nom', nom).order('id', { ascending: false }).limit(1);
+        }
+        if (tailleEl && tailleEl.dataset.prev !== undefined) tailleEl.value = tailleEl.dataset.prev;
+      }
+    };
+    window.addProduct.__vl10 = true;
+  };
+
+  const renderPerfumeChoicesInModal = () => {
+    const box = document.getElementById('editBox');
+    if (!box) return;
+    const title = box.querySelector('h3')?.textContent || '';
+    const prod = (window.prodsCache || []).find(p => String(p.taille || '').startsWith('PERF_OPT:') && title.includes(p.nom || '___'));
+    if (!prod || box.querySelector('[data-vl-perf10]')) return;
+
+    const opts = prod.taille.slice(9).split(',').map(s => {
+      const [vol, price] = s.split(':');
+      return { vol: (vol || '').trim(), price: Number(price || 0) };
+    }).filter(x => x.vol && x.price > 0);
+    if (!opts.length) return;
+
+    let chosen = opts[0];
+    const sec = document.createElement('div');
+    sec.dataset.vlPerf10 = '1';
+    sec.style.marginTop = '10px';
+    sec.innerHTML = `
+      <div class="muted">اختر الحجم والسعر</div>
+      <div class="pill-row">
+        ${opts.map((o, i) => `<button type="button" class="pill ${i===0?'active':''}" data-price="${o.price}" data-vol="${o.vol}">${o.vol} — ${o.price} دج</button>`).join('')}
+      </div>
+    `;
+    (box.querySelector('.thumbs') || box.querySelector('h3'))?.after(sec);
+
+    const updateTotal = () => {
+      const wName = box.querySelector('#cWilaya')?.value;
+      const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
+      const isBur = box.querySelector('#cBur')?.classList.contains('active');
+      const ship = isBur ? Number(w.bureau || 400) : Number(w.domicile || 600);
+      const total = chosen.price + ship;
+      const h3 = box.querySelector('h3');
+      if (h3) h3.textContent = `${prod.nom} — ${chosen.price} دج`;
+      const totEl = box.querySelector('#cTotal');
+      if (totEl) totEl.textContent = `السعر: ${chosen.price.toLocaleString('fr-DZ')} دج + التوصيل: ${ship.toLocaleString('fr-DZ')} دج = المجموع: ${total.toLocaleString('fr-DZ')} دج`;
+    };
+
+    sec.querySelectorAll('.pill').forEach(b => b.onclick = () => {
+      chosen = { vol: b.dataset.vol, price: Number(b.dataset.price || 0) };
+      sec.querySelectorAll('.pill').forEach(x => x.classList.toggle('active', x === b));
+      updateTotal();
+    });
+    box.querySelector('#cWilaya')?.addEventListener('change', updateTotal);
+    box.querySelector('#cDom')?.addEventListener('click', () => setTimeout(updateTotal, 20));
+    box.querySelector('#cBur')?.addEventListener('click', () => setTimeout(updateTotal, 20));
+    updateTotal();
   };
 
   setInterval(() => {
-    cleanPerfumePills();
-    applyPerfumeSelection();
-  }, 400);
+    buildPerfumeGrid();
+    patchAdd();
+    renderPerfumeChoicesInModal();
+  }, 500);
 })();
 </script>
-
