@@ -9,15 +9,16 @@
       --bg:#090b10;--panel:#12151f;--card:#171b28;--border:rgba(255,255,255,.11);
       --accent:#7c3aed;--accent2:#10b981;--gold:#eab308;--text:#f8fafc;--muted:#94a3b8
     }
-    body.light-mode{
-      --bg:#f8fafc;--panel:#ffffff;--card:#f1f5f9;--border:rgba(15,23,42,.12);
+    html[data-theme="light"], body.light-mode{
+      --bg:#f8fafc;--panel:#ffffff;--card:#eef2f7;--border:rgba(15,23,42,.14);
       --text:#0f172a;--muted:#475569
     }
     *{box-sizing:border-box}
-    body{margin:0;font-family:system-ui,-apple-system,sans-serif;color:var(--text);min-height:100vh;
+    body{margin:0;font-family:system-ui,-apple-system,sans-serif;color:var(--text);min-height:100vh;background:var(--bg)}
+    body:not(.light-mode){
       background:radial-gradient(900px 520px at 90% -10%,rgba(124,58,237,.22),transparent 60%),
-                 radial-gradient(700px 460px at 10% 10%,rgba(16,185,129,.12),transparent 55%),var(--bg)}
-    body.light-mode{background:var(--bg)}
+                 radial-gradient(700px 460px at 10% 10%,rgba(16,185,129,.12),transparent 55%),var(--bg)
+    }
     .hidden{display:none!important}
     .auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
     .auth-card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--border);border-radius:22px;padding:24px}
@@ -189,6 +190,7 @@
       document.documentElement.lang = lang;
       document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
       document.body.classList.toggle('light-mode', theme === 'light');
+      document.documentElement.dataset.theme = theme;
       localStorage.setItem('vl_lang', lang);
       localStorage.setItem('vl_theme', theme);
     };
