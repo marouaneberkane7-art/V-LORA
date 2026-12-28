@@ -799,3 +799,40 @@
   setInterval(addBanner, 600);
 })();
 </script>
+<script>
+(() => {
+  const s = document.createElement('style');
+  s.textContent = `
+    .vl-trust-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+    .vl-trust-card{background:#0c0f16;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;text-align:center}
+    .vl-trust-card b{display:block;font-size:13px;color:#eab308}
+    .vl-trust-card span{display:block;font-size:11px;color:#94a3b8;margin-top:2px}
+  `;
+  document.head.appendChild(s);
+
+  const polishModal = () => {
+    const box = document.getElementById('editBox');
+    if (!box) return;
+
+    const dom = box.querySelector('#cDom');
+    const bur = box.querySelector('#cBur');
+    if (dom && dom.textContent !== '🏠 منزل') dom.textContent = '🏠 منزل';
+    if (bur && bur.textContent !== '🏢 مكتب') bur.textContent = '🏢 مكتب';
+
+    if (!box.querySelector('[data-vl-trust-box]')) {
+      const wrap = document.createElement('div');
+      wrap.dataset.vlTrustBox = '1';
+      wrap.className = 'vl-trust-grid';
+      wrap.innerHTML = `
+        <div class="vl-trust-card"><b>توصيل سريع</b><span>24–48 ساعة</span></div>
+        <div class="vl-trust-card"><b>ضمان 100%</b><span>جودة مضمونة</span></div>
+        <div class="vl-trust-card"><b>صدق ومصداقية</b><span>معاملة واضحة</span></div>
+        <div class="vl-trust-card"><b>الدفع عند الاستلام</b><span>راحة وأمان</span></div>
+      `;
+      box.appendChild(wrap);
+    }
+  };
+
+  setInterval(polishModal, 400);
+})();
+</script>
