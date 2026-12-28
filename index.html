@@ -1084,5 +1084,94 @@
   setInterval(moveAndStyleUpload, 600);
 })();
 </script>
+<script>
+(() => {
+  const DEFAULTS = {
+    name: 'VÉLORA',
+    desc: 'مرحبا بكم في VÉLORA — عطور وملابس',
+    phone: '0666521318',
+    ig: 'https://instagram.com/boutique_fifi9',
+    fb: 'https://www.facebook.com/share/1C8kbB2VKR',
+    tt: '',
+    tg: ''
+  };
+
+  const loadCfg = () => {
+    try { return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem('vl_store_cfg') || '{}')) }; }
+    catch { return { ...DEFAULTS }; }
+  };
+
+  const applyCfg = (cfg) => {
+    localStorage.setItem('vl_store_cfg', JSON.stringify(cfg));
+    const banner = document.getElementById('vlShopBanner');
+    if (banner) banner.textContent = `${cfg.desc} — ${cfg.phone}`;
+    document.querySelectorAll('.brand, .hdr-title').forEach(el => { el.textContent = cfg.name || 'VÉLORA'; });
+
+    const waFab = document.querySelector('.wa-fab');
+    if (waFab) {
+      const digits = '213' + String(cfg.phone || '').replace(/^0+/, '').replace(/\D/g, '');
+      waFab.href = `https://wa.me/${digits}`;
+    }
+
+    const box = document.getElementById('editBox');
+    if (box && !box.querySelector('[data-vl-socials]')) {
+      const s = document.createElement('div');
+      s.dataset.vlSocials = '1';
+      s.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px';
+      const links = [
+        cfg.ig && `<a href="${cfg.ig}" target="_blank" rel="noopener" class="hdr-btn">Instagram</a>`,
+        cfg.fb && `<a href="${cfg.fb}" target="_blank" rel="noopener" class="hdr-btn">Facebook</a>`,
+        cfg.tt && `<a href="${cfg.tt}" target="_blank" rel="noopener" class="hdr-btn">TikTok</a>`,
+        cfg.tg && `<a href="${cfg.tg}" target="_blank" rel="noopener" class="hdr-btn">Telegram</a>`
+      ].filter(Boolean).join('');
+      if (links) { s.innerHTML = links; box.appendChild(s); }
+    }
+  };
+
+  const mountStoreSettings = () => {
+    const setTab = document.getElementById('tabSettings');
+    if (!setTab || document.getElementById('vlStoreCfgBox')) return;
+
+    const cfg = loadCfg();
+    const wrap = document.createElement('div');
+    wrap.id = 'vlStoreCfgBox';
+    wrap.style.marginTop = '14px';
+    wrap.innerHTML = `
+      <h3 style="margin:0 0 8px">إعدادات المتجر</h3>
+      <div class="grid-in">
+        <input id="cfgName" value="${cfg.name}" placeholder="اسم المتجر" />
+        <input id="cfgPhone" value="${cfg.phone}" placeholder="رقم الهاتف" />
+        <input id="cfgDesc" value="${cfg.desc}" placeholder="وصف المتجر" />
+        <input id="cfgIg" value="${cfg.ig}" placeholder="رابط Instagram" />
+        <input id="cfgFb" value="${cfg.fb}" placeholder="رابط Facebook" />
+        <input id="cfgTt" value="${cfg.tt}" placeholder="رابط TikTok" />
+        <input id="cfgTg" value="${cfg.tg}" placeholder="رابط Telegram" />
+      </div>
+      <button type="button" class="btn" id="cfgSaveBtn">حفظ التغييرات</button>
+      <div id="cfgMsg" class="muted" style="color:var(--gold);margin-top:6px"></div>
+    `;
+    setTab.appendChild(wrap);
+
+    wrap.querySelector('#cfgSaveBtn').onclick = () => {
+      const next = {
+        name: wrap.querySelector('#cfgName').value.trim() || 'VÉLORA',
+        phone: wrap.querySelector('#cfgPhone').value.trim(),
+        desc: wrap.querySelector('#cfgDesc').value.trim(),
+        ig: wrap.querySelector('#cfgIg').value.trim(),
+        fb: wrap.querySelector('#cfgFb').value.trim(),
+        tt: wrap.querySelector('#cfgTt').value.trim(),
+        tg: wrap.querySelector('#cfgTg').value.trim()
+      };
+      applyCfg(next);
+      wrap.querySelector('#cfgMsg').textContent = 'تم حفظ إعدادات المتجر!';
+    };
+  };
+
+  setInterval(() => {
+    mountStoreSettings();
+    applyCfg(loadCfg());
+  }, 900);
+})();
+</script>
 
 
