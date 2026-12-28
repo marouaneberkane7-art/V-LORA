@@ -1031,5 +1031,58 @@
   setInterval(mountPreview, 700);
 })();
 </script>
+<script>
+(() => {
+  const moveAndStyleUpload = () => {
+    const grid = document.querySelector('#tabAdd .grid-in');
+    const filesInput = document.getElementById('pFiles');
+    if (!grid || !filesInput || document.getElementById('vlZimamUploader')) return;
+
+    filesInput.setAttribute('accept', '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp');
+    filesInput.style.display = 'none';
+
+    const box = document.createElement('div');
+    box.id = 'vlZimamUploader';
+    box.style.cssText = 'grid-column:1/-1;background:#0c0f16;border:1px dashed rgba(234,179,8,.45);border-radius:16px;padding:14px;text-align:center';
+    box.innerHTML = `
+      <div style="font-weight:800;color:#eab308;margin-bottom:6px">صور المنتج</div>
+      <button type="button" id="vlPickBtn" style="padding:12px 18px;border-radius:12px;border:0;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">اضغط لرفع الصور</button>
+      <div class="muted" style="margin-top:6px">JPG, PNG, WEBP مسموح بها</div>
+      <div id="vlThumbsZone" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px"></div>
+    `;
+
+    grid.prepend(box);
+    box.querySelector('#vlPickBtn').onclick = () => filesInput.click();
+
+    const draw = () => {
+      const zone = box.querySelector('#vlThumbsZone');
+      const files = Array.from(filesInput.files || []);
+      zone.innerHTML = '';
+      files.forEach((f, i) => {
+        if (/heic|heif/i.test(f.name) || /heic|heif/i.test(f.type)) {
+          alert(`الصورة "${f.name}" بصيغة HEIC وقد لا تظهر؛ اختر JPG أو PNG.`);
+        }
+        const url = URL.createObjectURL(f);
+        const card = document.createElement('div');
+        card.style.cssText = 'position:relative;width:82px;height:82px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.2)';
+        card.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover">${i===0?'<span style="position:absolute;top:4px;right:4px;background:#eab308;color:#000;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px">★</span>':''}`;
+        zone.appendChild(card);
+      });
+      if (files.length) {
+        const addMore = document.createElement('button');
+        addMore.type = 'button';
+        addMore.textContent = '+ إضافة صورة';
+        addMore.style.cssText = 'width:82px;height:82px;border-radius:12px;border:1px dashed rgba(255,255,255,.35);background:#141824;color:#fff;font-weight:700;cursor:pointer';
+        addMore.onclick = () => filesInput.click();
+        zone.prepend(addMore);
+      }
+    };
+
+    filesInput.addEventListener('change', draw);
+  };
+
+  setInterval(moveAndStyleUpload, 600);
+})();
+</script>
 
 
