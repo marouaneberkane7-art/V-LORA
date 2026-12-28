@@ -1268,16 +1268,24 @@
     });
   };
 
-  document.addEventListener('submit', (e) => {
+  const captureAddress = (root) => {
     const addrEl = getAddressInput();
     const addr = (addrEl?.value || '').trim();
     if (!addr) return;
-    const form = e.target;
-    const phone = (form?.querySelector('input[type="tel"], input[id*="phone" i], input[id*="tel" i]')?.value || '').trim();
+    const scope = root?.closest?.('form, modal, [role="dialog"], .modal, section, div') || document;
+    const phone = (scope.querySelector('input[type="tel"], input[id*="phone" i], input[id*="tel" i]')?.value || '').trim();
     const map = loadMap();
     map._last = addr;
     if (phone) map[phone] = addr;
     saveMap(map);
+  };
+
+  document.addEventListener('submit', (e) => captureAddress(e.target), true);
+  document.addEventListener('click', (e) => {
+    const btn = e.target?.closest?.('button, [role="button"]');
+    if (btn && /تأكيد|إرسال|ارسال|اطلب|commander|valider/i.test(btn.textContent || '')) {
+      captureAddress(btn);
+    }
   }, true);
 
   const origFetch = window.fetch.bind(window);
@@ -1306,27 +1314,40 @@
 
   const paintAddresses = () => {
     const table = Array.from(document.querySelectorAll('table')).find(t =>
-      /العنوان|الحالة|المجموع|حذف/.test(t.textContent || '') && t.querySelector('tbody tr')
+      /الحالة|المجموع|حذف/.test(t.textContent || '') && t.querySelector('tbody tr')
     );
     if (!table) return;
+
+    const headRow = table.querySelector('thead tr');
+    if (headRow && !Array.from(headRow.children).some(th => /العنوان/.test(th.textContent || ''))) {
+      const th = document.createElement('th');
+      th.textContent = 'العنوان';
+      const lastTh = headRow.lastElementChild;
+      lastTh ? headRow.insertBefore(th, lastTh) : headRow.appendChild(th);
+    }
+
     const map = loadMap();
-
     table.querySelectorAll('tbody tr').forEach((tr) => {
-      const td = tr.querySelector('td[data-vl-addr]');
-      if (!td) return;
-      const current = (td.textContent || '').trim();
-      if (current && current !== '—' && current !== '-') return;
-
+      let td = tr.querySelector('td[data-vl-addr]');
+      if (!td) {
+        td = document.createElement('td');
+        td.dataset.vlAddr = '1';
+        td.style.cssText = 'max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e5e7eb';
+        const lastTd = tr.lastElementChild;
+        lastTd ? tr.insertBefore(td, lastTd) : tr.appendChild(td);
+      }
       const txt = tr.textContent || '';
       const phoneMatch = txt.match(/(0[567]\d{8}|213[567]\d{8})/);
       const addr = (phoneMatch && map[phoneMatch[1]]) || map._last || '';
-      if (addr) {
+      if (addr && (!td.textContent || td.textContent.trim() === '—' || td.textContent.trim() === '-')) {
         td.textContent = addr;
         td.title = addr;
       }
     });
   };
 
+  paintAddresses();
   setInterval(paintAddresses, 1000);
 })();
 </script>
+
