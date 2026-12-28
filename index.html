@@ -1499,12 +1499,24 @@
 <script>
 (() => {
   const BG_URL = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
-  if (document.getElementById('vlBgForce')) return;
+  if (document.getElementById('vlBgLayer')) return;
+
+  const layer = document.createElement('div');
+  layer.id = 'vlBgLayer';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.style.cssText = `
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:#090a0f url("${BG_URL}") center/cover no-repeat;
+    filter:brightness(.36) contrast(1.06);
+  `;
+  document.body.prepend(layer);
+
   const style = document.createElement('style');
-  style.id = 'vlBgForce';
+  style.id = 'vlBgLayerCss';
   style.textContent = `
-    html, body:not(.light-mode) {
-      background: #090a0f linear-gradient(180deg, rgba(9,10,15,.78), rgba(9,10,15,.90)), url("${BG_URL}") center/cover no-repeat !important;
+    body > *:not(#vlBgLayer):not(#vlSplash) { position:relative; z-index:1; }
+    body:not(.light-mode), body:not(.light-mode) main, body:not(.light-mode) #app {
+      background: transparent !important;
     }
     body:not(.light-mode) .card,
     body:not(.light-mode) .product,
@@ -1518,3 +1530,4 @@
   document.head.appendChild(style);
 })();
 </script>
+
