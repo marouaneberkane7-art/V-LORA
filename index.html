@@ -1426,4 +1426,48 @@
   setInterval(mountSearch, 700);
 })();
 </script>
+<script>
+(() => {
+  const applyThemeDepth = () => {
+    if (document.getElementById('vlDepthStyle')) return;
+    const style = document.createElement('style');
+    style.id = 'vlDepthStyle';
+    style.textContent = `
+      body:not(.light-mode) {
+        background: radial-gradient(circle at 15% 10%, rgba(124,58,237,.18), transparent 42%),
+                    radial-gradient(circle at 85% 20%, rgba(37,244,238,.10), transparent 38%),
+                    linear-gradient(180deg, #0b0c12 0%, #11131e 55%, #0c0d14 100%) !important;
+      }
+      body:not(.light-mode) .card,
+      body:not(.light-mode) .product,
+      body:not(.light-mode) [class*="product-card"],
+      body:not(.light-mode) main article,
+      body:not(.light-mode) [class*="grid"] > div:has(img) {
+        background: linear-gradient(180deg, rgba(28,30,45,.92), rgba(16,18,28,.96)) !important;
+        border: 1px solid rgba(255,255,255,.10) !important;
+        border-radius: 16px !important;
+        box-shadow: 0 14px 32px -12px rgba(0,0,0,.78), 0 0 0 1px rgba(124,58,237,.08) inset !important;
+        transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+      }
+      body:not(.light-mode) .card:hover,
+      body:not(.light-mode) .product:hover,
+      body:not(.light-mode) [class*="product-card"]:hover {
+        transform: translateY(-2px);
+        border-color: rgba(167,139,250,.35) !important;
+        box-shadow: 0 20px 38px -12px rgba(0,0,0,.9), 0 0 20px -6px rgba(124,58,237,.35) !important;
+      }
+      body.light-mode .card,
+      body.light-mode .product,
+      body.light-mode [class*="product-card"] {
+        box-shadow: 0 10px 24px -10px rgba(15,23,42,.18) !important;
+        border-radius: 16px !important;
+      }
+    `;
+    document.head.appendChild(style);
+  };
+
+  applyThemeDepth();
+  new MutationObserver(applyThemeDepth).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
 
