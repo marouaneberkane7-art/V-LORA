@@ -661,79 +661,89 @@
     localStorage.setItem('vl_theme', theme);
   };
 
-  const mountSettings = () => {
-    const nav = document.querySelector('#appScreen .nav');
+  const init = () => {
     const panel = document.getElementById('adminPanel');
-    if (!nav || !panel || document.getElementById('vlSettingsBtn')) return;
+    if (!panel || document.getElementById('vlSetSection')) return;
 
-    nav.style.gridTemplateColumns = 'repeat(5,1fr)';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'vlSettingsBtn';
-    btn.textContent = 'ج. الإعدادات';
-    nav.appendChild(btn);
+    const nav = panel.parentElement?.querySelector('nav.nav') || document.querySelector('nav.nav');
+    if (!nav) return;
 
     const langInit = localStorage.getItem('vl_lang') || 'ar';
     const themeInit = localStorage.getItem('vl_theme') || 'dark';
     applyPrefs(langInit, themeInit);
 
     const sec = document.createElement('section');
+    sec.id = 'vlSetSection';
     sec.className = 'card-box hidden';
-    sec.id = 'tabSettingsOnly';
     sec.innerHTML = `
-      <h2 id="vlSetTitle" style="margin:0 0 10px">الإعدادات</h2>
+      <h2 id="vlSetH" style="margin:0 0 10px">الإعدادات</h2>
       <div class="grid-in">
         <div>
-          <label class="muted" id="vlSetLangLbl">اللغة</label>
-          <select id="vlSetLang">
+          <label class="muted" id="vlLangL">اللغة</label>
+          <select id="vlLangS">
             <option value="ar">العربية</option>
             <option value="en">English</option>
             <option value="fr">Français</option>
           </select>
         </div>
         <div>
-          <label class="muted" id="vlSetThemeLbl">المظهر</label>
-          <select id="vlSetTheme">
+          <label class="muted" id="vlThemeL">المظهر</label>
+          <select id="vlThemeS">
             <option value="dark">أسود</option>
             <option value="light">أبيض</option>
           </select>
         </div>
       </div>
-      <button class="btn" id="vlSetSave">حفظ الإعدادات</button>
-      <div id="vlSetMsg" class="muted" style="color:var(--gold);margin-top:8px"></div>
+      <button type="button" class="btn" id="vlSaveBtn">حفظ الإعدادات</button>
+      <div id="vlSetStatus" class="muted" style="color:var(--gold);margin-top:8px"></div>
     `;
     panel.appendChild(sec);
 
-    const langSel = sec.querySelector('#vlSetLang');
-    const themeSel = sec.querySelector('#vlSetTheme');
-    langSel.value = langInit;
-    themeSel.value = themeInit;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'vlNavSetBtn';
+    btn.textContent = 'ج. الإعدادات';
+    nav.style.display = 'grid';
+    nav.style.gridTemplateColumns = 'repeat(4,1fr)';
+    nav.appendChild(btn);
 
-    const refreshLabels = () => {
-      const cfg = dict[langSel.value] || dict.ar;
-      sec.querySelector('#vlSetTitle').textContent = cfg.title;
-      sec.querySelector('#vlSetLangLbl').textContent = cfg.lang;
-      sec.querySelector('#vlSetThemeLbl').textContent = cfg.theme;
-      themeSel.options[0].textContent = cfg.dark;
-      themeSel.options[1].textContent = cfg.light;
-      sec.querySelector('#vlSetSave').textContent = cfg.save;
+    const langS = sec.querySelector('#vlLangS');
+    const themeS = sec.querySelector('#vlThemeS');
+    langS.value = langInit;
+    themeS.value = themeInit;
+
+    const syncText = () => {
+      const cfg = dict[langS.value] || dict.ar;
+      sec.querySelector('#vlSetH').textContent = cfg.title;
+      sec.querySelector('#vlLangL').textContent = cfg.lang;
+      sec.querySelector('#vlThemeL').textContent = cfg.theme;
+      themeS.options[0].textContent = cfg.dark;
+      themeS.options[1].textContent = cfg.light;
+      sec.querySelector('#vlSaveBtn').textContent = cfg.save;
     };
-    refreshLabels();
+    syncText();
 
-    sec.querySelector('#vlSetSave').onclick = () => {
-      applyPrefs(langSel.value, themeSel.value);
-      refreshLabels();
-      sec.querySelector('#vlSetMsg').textContent = (dict[langSel.value] || dict.ar).saved;
+    sec.querySelector('#vlSaveBtn').onclick = () => {
+      applyPrefs(langS.value, themeS.value);
+      syncText();
+      sec.querySelector('#vlSetStatus').textContent = (dict[langS.value] || dict.ar).saved;
     };
 
-    const allTabs = ['tabAdd', 'tabProds', 'tabOrders', 'tabStatsOnly', 'tabSettingsOnly'];
+    const tabIds = ['tabAdd', 'tabProds', 'tabOrders', 'tabStatsOnly', 'vlSetSection'];
     btn.onclick = () => {
-      allTabs.forEach(id => document.getElementById(id)?.classList.toggle('hidden', id !== 'tabSettingsOnly'));
+      tabIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', id !== 'vlSetSection');
+      });
       nav.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
     };
   };
 
-  setInterval(mountSettings, 900);
+  const timer = setInterval(() => {
+    init();
+    if (document.getElementById('vlSetSection')) clearInterval(timer);
+  }, 500);
 })();
 </script>
 
+  
