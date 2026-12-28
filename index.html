@@ -1256,45 +1256,77 @@
 </script>
 <script>
 (() => {
-  const addAddressCol = () => {
-    const table = Array.from(document.querySelectorAll('table')).find(t =>
-      /هاتف|الهاتف|الولاية|المنتج|العميل/.test(t.textContent || '') && t.querySelector('thead th')
-    );
-    if (!table || table.dataset.vlAddrDone) return;
+  const ADDR_KEY = 'vl_order_addrs';
+  const loadMap = () => { try { return JSON.parse(localStorage.getItem(ADDR_KEY) || '{}'); } catch { return {}; } };
+  const saveMap = (m) => { try { localStorage.setItem(ADDR_KEY, JSON.stringify(m)); } catch {} };
 
-    const headRow = table.querySelector('thead tr');
-    if (!headRow) return;
-    if (!Array.from(headRow.children).some(th => /العنوان/.test(th.textContent || ''))) {
-      const th = document.createElement('th');
-      th.textContent = 'العنوان';
-      const lastTh = headRow.lastElementChild;
-      lastTh ? headRow.insertBefore(th, lastTh) : headRow.appendChild(th);
-    }
-
-    const syncRows = () => {
-      table.querySelectorAll('tbody tr').forEach((tr) => {
-        const tds = Array.from(tr.children);
-        if (tds.length < 2 || tr.dataset.vlAddrRow) return;
-        const addrText = tr.dataset.adresse || tr.dataset.address ||
-          ((tr.textContent || '').match(/(?:عنوان|adresse)\s*[:：]\s*([^\n|]+)/i)?.[1] || '—').trim();
-        const td = document.createElement('td');
-        td.textContent = addrText;
-        td.style.cssText = 'max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-        td.title = addrText;
-        const lastTd = tr.lastElementChild;
-        lastTd ? tr.insertBefore(td, lastTd) : tr.appendChild(td);
-        tr.dataset.vlAddrRow = '1';
-      });
-    };
-
-    table.dataset.vlAddrDone = '1';
-    syncRows();
-    new MutationObserver(syncRows).observe(table.tBodies[0] || table, { childList: true, subtree: true });
+  const getAddressInput = () => {
+    const inputs = Array.from(document.querySelectorAll('input, textarea'));
+    return inputs.find((el) => {
+      const s = `${el.id || ''} ${el.name || ''} ${el.placeholder || ''} ${el.getAttribute('aria-label') || ''}`.toLowerCase();
+      return /عنوان|adresse|address|شارع|حي|بلدية|commune/.test(s);
+    });
   };
 
-  setInterval(addAddressCol, 800);
+  document.addEventListener('submit', (e) => {
+    const addrEl = getAddressInput();
+    const addr = (addrEl?.value || '').trim();
+    if (!addr) return;
+    const form = e.target;
+    const phone = (form?.querySelector('input[type="tel"], input[id*="phone" i], input[id*="tel" i]')?.value || '').trim();
+    const map = loadMap();
+    map._last = addr;
+    if (phone) map[phone] = addr;
+    saveMap(map);
+  }, true);
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async (input, init = {}) => {
+    const url = typeof input === 'string' ? input : input?.url || '';
+    if (/\/rest\/v1\/commandes/i.test(url) && (init.method || 'GET').toUpperCase() === 'POST' && typeof init.body === 'string') {
+      try {
+        const addrEl = getAddressInput();
+        const map = loadMap();
+        const addr = (addrEl?.value || map._last || '').trim();
+        if (addr) {
+          const payload = JSON.parse(init.body);
+          const applyAddr = (row) => {
+            if (!row || typeof row !== 'object') return;
+            if (!row.adresse && !row.address) row.adresse = addr;
+            const key = (row.telephone || row.phone || '').toString().trim();
+            if (key) { map[key] = addr; saveMap(map); }
+          };
+          Array.isArray(payload) ? payload.forEach(applyAddr) : applyAddr(payload);
+          init = { ...init, body: JSON.stringify(payload) };
+        }
+      } catch {}
+    }
+    return origFetch(input, init);
+  };
+
+  const paintAddresses = () => {
+    const table = Array.from(document.querySelectorAll('table')).find(t =>
+      /العنوان|الحالة|المجموع|حذف/.test(t.textContent || '') && t.querySelector('tbody tr')
+    );
+    if (!table) return;
+    const map = loadMap();
+
+    table.querySelectorAll('tbody tr').forEach((tr) => {
+      const td = tr.querySelector('td[data-vl-addr]');
+      if (!td) return;
+      const current = (td.textContent || '').trim();
+      if (current && current !== '—' && current !== '-') return;
+
+      const txt = tr.textContent || '';
+      const phoneMatch = txt.match(/(0[567]\d{8}|213[567]\d{8})/);
+      const addr = (phoneMatch && map[phoneMatch[1]]) || map._last || '';
+      if (addr) {
+        td.textContent = addr;
+        td.title = addr;
+      }
+    });
+  };
+
+  setInterval(paintAddresses, 1000);
 })();
 </script>
-
-
-
