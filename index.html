@@ -769,3 +769,33 @@
   setInterval(fixPerfumeBox, 350);
 })();
 </script>
+<script>
+(() => {
+  const s = document.createElement('style');
+  s.textContent = `
+    .vl-banner{background:#7c3aed;color:#fff;padding:7px 14px;font-size:12px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    @media (max-width:640px){
+      #shopGrid,.prod-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+      .p-img,.thumb{height:145px!important}
+      .p-card,.card{border-radius:14px!important}
+      .p-body,.body{padding:9px!important;gap:4px!important}
+      .price{font-size:14px!important}
+    }
+  `;
+  document.head.appendChild(s);
+
+  const addBanner = () => {
+    const shop = document.getElementById('shopScreen');
+    if (!shop || shop.classList.contains('hidden') || document.getElementById('vlShopBanner')) return;
+    const hdr = shop.querySelector('header');
+    if (!hdr) return;
+    const bar = document.createElement('div');
+    bar.id = 'vlShopBanner';
+    bar.className = 'vl-banner';
+    bar.textContent = 'مرحبا بكم في VÉLORA — 0666521318';
+    hdr.before(bar);
+  };
+
+  setInterval(addBanner, 600);
+})();
+</script>
