@@ -1,0 +1,16 @@
+{
+  "name": "VÉLORA",
+  "short_name": "VÉLORA",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090a0f",
+  "theme_color": "#090a0f",
+  "icons": [
+    {
+      "src": "https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
