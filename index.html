@@ -1386,4 +1386,44 @@
   setInterval(collapseSections, 700);
 })();
 </script>
+<script>
+(() => {
+  const mountSearch = () => {
+    if (document.getElementById('vlStoreSearchWrap')) return;
+    const isAdmin = /الطلبيات|العدادات\s*\/\s*الإعدادات|نشر المنتج/.test(document.body.innerText || '');
+    if (isAdmin) return;
+
+    const anchor = document.querySelector('header, nav, .categories, [class*="filter"]')?.nextElementSibling ||
+      document.querySelector('main, .products, .grid')?.parentElement;
+    if (!anchor) return;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'vlStoreSearchWrap';
+    wrap.style.cssText = 'display:flex;gap:8px;align-items:center;max-width:680px;margin:10px auto;padding:0 12px';
+    wrap.innerHTML = `
+      <input id="vlStoreSearch" type="search" placeholder="ابحث عن جبة، عطر، ماركة..." style="flex:1;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#171824;color:#fff;font-size:14px;outline:none">
+      <button id="vlStoreSearchClear" type="button" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#232536;color:#fff;cursor:pointer">مسح</button>`;
+    anchor.before(wrap);
+
+    const filterProducts = () => {
+      const q = (document.getElementById('vlStoreSearch')?.value || '').trim().toLowerCase();
+      const cards = Array.from(document.querySelectorAll('.card, .product, [class*="product-card"], main article, [class*="grid"] > div'))
+        .filter(el => !el.closest('#vlStoreSearchWrap') && (el.querySelector('img') || /دج|da/i.test(el.textContent || '')));
+
+      cards.forEach((card) => {
+        const text = (card.innerText || '').toLowerCase();
+        card.style.display = !q || text.includes(q) ? '' : 'none';
+      });
+    };
+
+    const input = document.getElementById('vlStoreSearch');
+    const clearBtn = document.getElementById('vlStoreSearchClear');
+    input.addEventListener('input', filterProducts);
+    clearBtn.onclick = () => { input.value = ''; filterProducts(); };
+    new MutationObserver(filterProducts).observe(document.body, { childList: true, subtree: true });
+  };
+
+  setInterval(mountSearch, 700);
+})();
+</script>
 
