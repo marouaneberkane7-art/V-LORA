@@ -473,3 +473,113 @@
   setInterval(hook, 600);
 })();
 </script>
+<script>
+(() => {
+  const getSB = () => window.sb || (typeof sb !== 'undefined' ? sb : null);
+
+  const ensurePerfumeSizesInput = () => {
+    const grid = document.querySelector('#tabAdd .grid-in');
+    const typeSel = document.getElementById('pType');
+    if (!grid || !typeSel || document.getElementById('pPerfumePrices')) return;
+
+    const inp = document.createElement('input');
+    inp.id = 'pPerfumePrices';
+    inp.placeholder = 'أحجام وأسعار العطر (مثال: 15ml:300,30ml:550)';
+    inp.style.display = typeSel.value === 'parfum' ? '' : 'none';
+    grid.appendChild(inp);
+
+    typeSel.addEventListener('change', () => {
+      inp.style.display = typeSel.value === 'parfum' ? '' : 'none';
+    });
+  };
+
+  const patchAddPerfume = () => {
+    if (typeof window.addProduct !== 'function' || window.addProduct.__vlPerfume) return;
+    const orig = window.addProduct;
+    window.addProduct = async function (...args) {
+      const typeVal = document.getElementById('pType')?.value;
+      const raw = document.getElementById('pPerfumePrices')?.value.trim() || '';
+      const tailleEl = document.getElementById('pTaille');
+      const prevTaille = tailleEl ? tailleEl.value : '';
+      if (typeVal === 'parfum' && raw && tailleEl) {
+        tailleEl.value = `PERF_OPT:${raw}`;
+      }
+      await orig.apply(this, args);
+      if (tailleEl) tailleEl.value = prevTaille;
+      if (typeVal === 'parfum' && raw) {
+        const sbClient = getSB();
+        const nom = document.getElementById('pNom')?.value.trim();
+        if (sbClient && nom) {
+          await sbClient.from('produits').update({ taille: `PERF_OPT:${raw}` }).eq('nom', nom).order('id', { ascending: false }).limit(1);
+        }
+      }
+    };
+    window.addProduct.__vlPerfume = true;
+  };
+
+  const parsePerfumeOpts = (tailleStr = '') => {
+    if (!String(tailleStr).startsWith('PERF_OPT:')) return null;
+    const body = String(tailleStr).slice('PERF_OPT:'.length);
+    return body.split(',').map(part => {
+      const [label, price] = part.split(':').map(s => s.trim());
+      const num = Number(price);
+      return label && !isNaN(num) && num > 0 ? { label, price: num } : null;
+    }).filter(Boolean);
+  };
+
+  const patchCustomerOrderPerfume = () => {
+    if (typeof window.openCustomerOrder !== 'function' || window.openCustomerOrder.__vlPerfume) return;
+    const orig = window.openCustomerOrder;
+    window.openCustomerOrder = function (id) {
+      orig.apply(this, arguments);
+      setTimeout(() => {
+        const p = (window.prodsCache || []).find(x => String(x.id) === String(id));
+        const opts = parsePerfumeOpts(p?.taille || '');
+        const box = document.getElementById('editBox');
+        if (!p || !opts || !opts.length || !box || box.querySelector('[data-vl-perf]')) return;
+
+        let chosen = opts[0];
+        const wrap = document.createElement('div');
+        wrap.dataset.vlPerf = '1';
+        wrap.style.marginTop = '8px';
+        wrap.innerHTML = `
+          <div class="muted">اختر الحجم والسعر</div>
+          <div class="pill-row">
+            ${opts.map((o, i) => `<button type="button" class="pill ${i===0?'active':''}" data-p="${o.price}" data-l="${o.label}">${o.label} — ${o.price} دج</button>`).join('')}
+          </div>
+        `;
+        const h3 = box.querySelector('h3');
+        if (h3) h3.textContent = `${p.nom} — ${chosen.price} دج`;
+        (box.querySelector('.thumbs') || h3)?.after(wrap);
+
+        const recalc = () => {
+          const wName = box.querySelector('#cWilaya')?.value;
+          const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
+          const isBur = box.querySelector('#cBur')?.classList.contains('active');
+          const ship = isBur ? Number(w.bureau || 400) : Number(w.domicile || 600);
+          const totalEl = box.querySelector('#cTotal');
+          if (totalEl) totalEl.textContent = `المجموع: ${(chosen.price + ship).toLocaleString('fr-DZ')} دج`;
+        };
+
+        wrap.querySelectorAll('.pill').forEach(b => b.onclick = () => {
+          chosen = { label: b.dataset.l, price: Number(b.dataset.p) };
+          wrap.querySelectorAll('.pill').forEach(x => x.classList.toggle('active', x === b));
+          if (h3) h3.textContent = `${p.nom} — ${chosen.price} دج`;
+          recalc();
+        });
+        box.querySelector('#cWilaya')?.addEventListener('change', recalc);
+        box.querySelector('#cDom')?.addEventListener('click', () => setTimeout(recalc, 20));
+        box.querySelector('#cBur')?.addEventListener('click', () => setTimeout(recalc, 20));
+        recalc();
+      }, 50);
+    };
+    window.openCustomerOrder.__vlPerfume = true;
+  };
+
+  setInterval(() => {
+    ensurePerfumeSizesInput();
+    patchAddPerfume();
+    patchCustomerOrderPerfume();
+  }, 800);
+})();
+</script>
