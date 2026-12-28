@@ -999,6 +999,37 @@
   setInterval(fixImgs, 600);
 })();
 </script>
+<script>
+(() => {
+  const mountPreview = () => {
+    const fileInput = document.getElementById('pFiles');
+    if (!fileInput || document.getElementById('vlUploadPreview')) return;
 
+    fileInput.setAttribute('accept', '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp');
+
+    const box = document.createElement('div');
+    box.id = 'vlUploadPreview';
+    box.style.cssText = 'grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px';
+    fileInput.after(box);
+
+    fileInput.addEventListener('change', () => {
+      box.innerHTML = '';
+      const files = Array.from(fileInput.files || []);
+      files.forEach((f, idx) => {
+        if (/heic|heif/i.test(f.name) || /heic|heif/i.test(f.type)) {
+          alert(`الصورة "${f.name}" بصيغة HEIC وقد لا تظهر في المتصفح؛ اختر JPG أو PNG.`);
+        }
+        const url = URL.createObjectURL(f);
+        const card = document.createElement('div');
+        card.style.cssText = 'position:relative;width:74px;height:74px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.18)';
+        card.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover">${idx===0?'<span style="position:absolute;bottom:2px;right:2px;background:#eab308;color:#000;font-size:10px;font-weight:800;padding:1px 5px;border-radius:6px">رئيسية</span>':''}`;
+        box.appendChild(card);
+      });
+    });
+  };
+
+  setInterval(mountPreview, 700);
+})();
 </script>
+
 
