@@ -585,6 +585,35 @@
 </script>
 <script>
 (() => {
+  const getShip = (box) => {
+    const wName = box.querySelector('#cWilaya')?.value;
+    const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
+    const isBur = box.querySelector('#cBur')?.classList.contains('active');
+    return isBur ? Number(w.bureau || 400) : Number(w.domicile || 600);
+  };
+
+  const applyPerfumeSelection = () => {
+    const box = document.getElementById('editBox');
+    if (!box) return;
+    const active = box.querySelector('.pill.active[data-perf-price]');
+    if (!active) return;
+
+    const unit = Number(active.dataset.perfPrice || 0);
+    const ship = getShip(box);
+    const total = unit + ship;
+
+    const h3 = box.querySelector('h3');
+    if (h3) {
+      const baseName = (h3.textContent || '').split('—')[0].trim();
+      h3.textContent = `${baseName} — ${unit.toLocaleString('fr-DZ')} دج`;
+    }
+
+    const totalEl = box.querySelector('#cTotal');
+    if (totalEl) {
+      totalEl.textContent = `المنتج: ${unit.toLocaleString('fr-DZ')} دج | Livraison: ${ship.toLocaleString('fr-DZ')} دج | المجموع: ${total.toLocaleString('fr-DZ')} دج`;
+    }
+  };
+
   const cleanPerfumePills = () => {
     const box = document.getElementById('editBox');
     if (!box) return;
@@ -597,7 +626,7 @@
       if (!container || container.dataset.perfCleaned) return;
       container.dataset.perfCleaned = '1';
       container.innerHTML = parts.map((item, i) => {
-        const m = item.match(/^(.+?):(\d+)$/);
+        const m = item.match(/^(.+?):(\d+)(?:da)?$/i);
         const label = m ? `${m[1]} — ${m[2]} دج` : item;
         const price = m ? Number(m[2]) : 0;
         return `<button type="button" class="pill ${i===0?'active':''}" data-perf-price="${price}">${label}</button>`;
@@ -605,16 +634,16 @@
       container.querySelectorAll('[data-perf-price]').forEach(b => b.onclick = () => {
         container.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
         b.classList.add('active');
-        const price = Number(b.dataset.perfPrice || 0);
-        const wName = box.querySelector('#cWilaya')?.value;
-        const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
-        const isBur = box.querySelector('#cBur')?.classList.contains('active');
-        const ship = isBur ? Number(w.bureau || 400) : Number(w.domicile || 600);
-        const totalEl = box.querySelector('#cTotal');
-        if (totalEl && price) totalEl.textContent = `المجموع: ${(price + ship).toLocaleString('fr-DZ')} دج`;
+        applyPerfumeSelection();
       });
+      applyPerfumeSelection();
     });
   };
-  setInterval(cleanPerfumePills, 400);
+
+  setInterval(() => {
+    cleanPerfumePills();
+    applyPerfumeSelection();
+  }, 400);
 })();
 </script>
+
