@@ -565,4 +565,82 @@
   setInterval(() => { const b = document.getElementById('editBox'); if (b && !b.dataset.d && window.prodsCache) { const p = window.prodsCache.find(x => b.innerHTML.includes(x.nom)); if (p?.description && isNaN(Number(p.description))) { b.insertAdjacentHTML('afterbegin', `<div style="margin:6px 0;color:#cbd5e1;font-size:13px">${p.description}</div>`); b.dataset.d = '1'; } } }, 700);
 
 </script>
-   
+   <script>
+(() => {
+  const addCss = () => {
+    if (document.getElementById('vlZimamPolishCss')) return;
+    const s = document.createElement('style');
+    s.id = 'vlZimamPolishCss';
+    s.textContent = `
+      .vlz-disc{position:absolute;top:10px;left:10px;background:#7c3aed;color:#fff;font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px}
+      .vlz-qty{display:flex;align-items:center;gap:10px;margin-top:10px}
+      .vlz-qty button{width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#0c0f16;color:#fff;font-weight:800;cursor:pointer}
+      .vlz-trust{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+      .vlz-trust div{background:#0c0f16;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px;font-size:12px;text-align:center}
+    `;
+    document.head.appendChild(s);
+  };
+
+  const patchDiscounts = () => {
+    const grid = document.getElementById('shopGrid');
+    if (!grid || !Array.isArray(window.prodsCache)) return;
+    grid.querySelectorAll('.p-card').forEach((card, i) => {
+      if (card.querySelector('.vlz-disc')) return;
+      const p = window.prodsCache[i];
+      const oldP = Number(p?.description);
+      const curP = Number(p?.prix);
+      if (oldP > curP && curP > 0) {
+        const pct = Math.round(((oldP - curP) / oldP) * 100);
+        const tag = document.createElement('span');
+        tag.className = 'vlz-disc';
+        tag.textContent = `-${pct}%`;
+        card.appendChild(tag);
+      }
+    });
+  };
+
+  const patchModal = () => {
+    const box = document.getElementById('editBox');
+    const sendBtn = box?.querySelector('#cSubmit');
+    if (!box || !sendBtn || box.dataset.vlzDone) return;
+    box.dataset.vlzDone = '1';
+
+    let qty = 1;
+    const qtyRow = document.createElement('div');
+    qtyRow.className = 'vlz-qty';
+    qtyRow.innerHTML = '<span>الكمية:</span><button type="button" id="vlzMinus">-</button><b id="vlzQty">1</b><button type="button" id="vlzPlus">+</button>';
+    const addrRow = box.querySelector('#cAddr')?.parentElement;
+    (addrRow || sendBtn).before(qtyRow);
+
+    const trust = document.createElement('div');
+    trust.className = 'vlz-trust';
+    trust.innerHTML = '<div><b>توصيل سريع</b><br><span style="color:#94a3b8">24–48 ساعة</span></div><div><b>ضمان 100%</b><br><span style="color:#94a3b8">جودة مضمونة</span></div><div><b>استبدال سهل</b><br><span style="color:#94a3b8">متابعة مريحة</span></div><div><b>الدفع عند الاستلام</b><br><span style="color:#94a3b8">آمن وموثوق</span></div>';
+    box.appendChild(trust);
+
+    const recalc = () => {
+      const totalEl = box.querySelector('#cTotal');
+      const priceMatch = (box.querySelector('h3')?.textContent || '').match(/([\d\s]+)\s*دج/);
+      const unit = priceMatch ? Number(priceMatch[1].replace(/\s+/g, '')) : 0;
+      const mode = box.querySelector('#cBur')?.classList.contains('active') ? 'bureau' : 'domicile';
+      const wName = box.querySelector('#cWilaya')?.value;
+      const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
+      const ship = mode === 'bureau' ? Number(w.bureau || 400) : Number(w.domicile || 600);
+      if (totalEl && unit) totalEl.textContent = `المجموع: ${(unit * qty + ship).toLocaleString('fr-DZ')} دج`;
+    };
+
+    qtyRow.querySelector('#vlzMinus').onclick = () => { qty = Math.max(1, qty - 1); qtyRow.querySelector('#vlzQty').textContent = qty; recalc(); };
+    qtyRow.querySelector('#vlzPlus').onclick = () => { qty += 1; qtyRow.querySelector('#vlzQty').textContent = qty; recalc(); };
+    box.querySelector('#cWilaya')?.addEventListener('change', recalc);
+    box.querySelector('#cDom')?.addEventListener('click', () => setTimeout(recalc, 20));
+    box.querySelector('#cBur')?.addEventListener('click', () => setTimeout(recalc, 20));
+    recalc();
+  };
+
+  addCss();
+  setInterval(() => {
+    patchDiscounts();
+    patchModal();
+  }, 500);
+})();
+</script>
+
