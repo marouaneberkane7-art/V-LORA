@@ -1172,6 +1172,14 @@
     applyCfg(loadCfg());
   }, 900);
 })();
+  document.querySelectorAll('header, .topbar, .announcement, [class*="welcome"], [class*="banner"]').forEach((bar) => {
+  bar.querySelectorAll('*').forEach((node) => {
+    if (node.children.length === 0 && /مرحبا|أهلاً|اهلا|bienvenue|welcome/i.test(node.textContent || '')) {
+      node.textContent = (node.textContent || '').replace(/مرحبا(\s+بكم)?(\s+في)?/gi, '').trim();
+    }
+  });
+});
+
 </script>
 
 
