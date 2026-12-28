@@ -407,3 +407,69 @@
   </script>
 </body>
 </html>
+<script>
+(() => {
+  const i18n = {
+    ar: {
+      add: 'إضافة', prods: 'المنتجات', orders: 'الطلبيات', counters: 'العدادات / الإعدادات',
+      addTitle: 'إضافة منتج', prodsTitle: 'المنتجات', ordersTitle: 'الطلبيات',
+      countersTitle: 'العدادات', settingsTitle: 'الإعدادات', save: 'حفظ الإعدادات', saved: 'تم حفظ الإعدادات',
+      refresh: 'تحديث', logout: 'خروج', client: 'الزبون', publish: 'نشر المنتج'
+    },
+    en: {
+      add: 'Add', prods: 'Products', orders: 'Orders', counters: 'Counters / Settings',
+      addTitle: 'Add Product', prodsTitle: 'Products', ordersTitle: 'Orders',
+      countersTitle: 'Counters', settingsTitle: 'Settings', save: 'Save Settings', saved: 'Settings saved',
+      refresh: 'Refresh', logout: 'Logout', client: 'Store', publish: 'Publish Product'
+    },
+    fr: {
+      add: 'Ajouter', prods: 'Produits', orders: 'Commandes', counters: 'Compteurs / Paramètres',
+      addTitle: 'Ajouter un produit', prodsTitle: 'Produits', ordersTitle: 'Commandes',
+      countersTitle: 'Compteurs', settingsTitle: 'Paramètres', save: 'Enregistrer', saved: 'Paramètres enregistrés',
+      refresh: 'Actualiser', logout: 'Déconnexion', client: 'Boutique', publish: 'Publier'
+    }
+  };
+
+  const applyLangTexts = (lang) => {
+    const t = i18n[lang] || i18n.ar;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setText('bAdd', t.add);
+    setText('bProds', t.prods);
+    setText('bOrders', t.orders);
+    setText('bCounters', t.counters);
+    const hAdd = document.querySelector('#tabAdd h2'); if (hAdd) hAdd.textContent = t.addTitle;
+    const hProds = document.querySelector('#tabProds h2'); if (hProds) hProds.textContent = t.prodsTitle;
+    const hOrders = document.querySelector('#tabOrders h2'); if (hOrders) hOrders.textContent = t.ordersTitle;
+    const hCnt = document.querySelector('#tabCounters h2'); if (hCnt) hCnt.textContent = t.countersTitle;
+    const hSet = document.querySelector('#tabSettings h2'); if (hSet) hSet.textContent = t.settingsTitle;
+    const saveBtn = document.querySelector('#tabSettings .btn'); if (saveBtn) saveBtn.textContent = t.save;
+    const pubBtn = document.querySelector('#tabAdd .btn'); if (pubBtn) pubBtn.textContent = t.publish;
+    document.querySelectorAll('#appScreen header .hdr-btn').forEach((btn, idx) => {
+      if (idx === 0) btn.textContent = t.client;
+      if (idx === 1) btn.textContent = t.refresh;
+      if (idx === 2) btn.textContent = t.logout;
+    });
+  };
+
+  const hook = () => {
+    const sel = document.getElementById('setLang');
+    if (!sel || sel.__vlLangHooked) return;
+    sel.__vlLangHooked = true;
+    const cur = localStorage.getItem('vl_lang') || 'ar';
+    sel.value = cur;
+    applyLangTexts(cur);
+
+    const prevSave = window.saveSettings;
+    window.saveSettings = () => {
+      if (typeof prevSave === 'function') prevSave();
+      applyLangTexts(sel.value);
+      const msg = document.getElementById('setMsg');
+      if (msg) msg.textContent = (i18n[sel.value] || i18n.ar).saved;
+    };
+  };
+
+  setInterval(hook, 600);
+})();
+</script>
