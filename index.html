@@ -938,23 +938,23 @@
 </script>
 <script>
 (() => {
-  if (typeof window.addProduct !== 'function' || window.addProduct.__vlReset) return;
-  const orig = window.addProduct;
-  window.addProduct = async function (...args) {
-    await orig.apply(this, args);
-    const msg = (document.getElementById('addMsg')?.textContent || '');
-    if (/تم نشر|نجاح/i.test(msg)) {
+  const msgEl = () => document.getElementById('addMsg');
+  let lastMsg = '';
+  setInterval(() => {
+    const el = msgEl();
+    if (!el) return;
+    const txt = el.textContent.trim();
+    if (txt && txt !== lastMsg && /تم نشر|نجاح/i.test(txt)) {
+      lastMsg = txt;
       ['pNom', 'pMarque', 'pPrix', 'pOldPrix', 'pStock', 'pTaille', 'pCouleur', 'pPhotos', 'pDescShort'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
+        const inp = document.getElementById(id);
+        if (inp) inp.value = '';
       });
       const files = document.getElementById('pFiles');
       if (files) files.value = '';
       document.querySelectorAll('#vlPerfume10Grid input').forEach(i => { i.value = ''; });
     }
-  };
-  window.addProduct.__vlReset = true;
+  }, 250);
 })();
 </script>
-
 
