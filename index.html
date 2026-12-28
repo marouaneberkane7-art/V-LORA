@@ -491,3 +491,75 @@
   setInterval(patchOrdersTable, 1500);
 })();
 </script>
+<script>
+(() => {
+  const getSB = () => window.sb || (typeof sb !== 'undefined' ? sb : null);
+
+  const ensureDescField = () => {
+    const addBox = document.querySelector('#tabAdd .grid-in');
+    if (addBox && !document.getElementById('pDescShort')) {
+      const inp = document.createElement('input');
+      inp.id = 'pDescShort';
+      inp.placeholder = 'وصف صغير للمنتج (اختياري)';
+      addBox.appendChild(inp);
+    }
+  };
+
+  window.vlDeleteOrder = async (id) => {
+    const sbClient = getSB();
+    if (!sbClient || !confirm('حذف هذه الطلبية نهائيًا؟')) return;
+    const { error } = await sbClient.from('commandes').delete().eq('id', id);
+    if (error) return alert(error.message);
+    if (typeof refreshAll === 'function') refreshAll();
+    if (typeof loadOrders === 'function') loadOrders();
+  };
+
+  const patchOrdersDeleteCol = async () => {
+    const sbClient = getSB();
+    const tbody = document.getElementById('ordersTbody');
+    const table = tbody?.closest('table');
+    if (!sbClient || !tbody || !table) return;
+
+    const headRow = table.querySelector('thead tr');
+    if (headRow && !headRow.querySelector('[data-del-head]')) {
+      const th = document.createElement('th');
+      th.dataset.delHead = '1';
+      th.textContent = 'حذف';
+      headRow.appendChild(th);
+    }
+
+    const { data, error } = await sbClient.from('commandes').select('id').order('cree', { ascending: false });
+    if (error || !data) return;
+
+    Array.from(tbody.querySelectorAll('tr')).forEach((tr, i) => {
+      const row = data[i];
+      if (!row || tr.querySelector('[data-del-cell]')) return;
+      const td = document.createElement('td');
+      td.dataset.delCell = '1';
+      td.innerHTML = `<button onclick="vlDeleteOrder('${row.id}')" style="padding:5px 9px;border-radius:8px;border:0;background:#dc2626;color:#fff;cursor:pointer;font-size:12px">حذف</button>`;
+      tr.appendChild(td);
+    });
+  };
+
+  const patchOrderModalDesc = () => {
+    const box = document.getElementById('editBox');
+    if (!box || box.dataset.descPatched) return;
+    const title = box.querySelector('h3')?.textContent || '';
+    const prod = (window.prodsCache || []).find(x => title.includes(x.nom || '___'));
+    const desc = prod?.description && isNaN(Number(prod.description)) ? prod.description : '';
+    if (desc) {
+      const p = document.createElement('p');
+      p.style.cssText = 'margin:8px 0;color:#94a3b8;font-size:13px;line-height:1.5';
+      p.textContent = desc;
+      box.querySelector('h3')?.after(p);
+      box.dataset.descPatched = '1';
+    }
+  };
+
+  setInterval(() => {
+    ensureDescField();
+    patchOrdersDeleteCol();
+    patchOrderModalDesc();
+  }, 1200);
+})();
+</script>
