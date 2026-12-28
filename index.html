@@ -451,3 +451,43 @@
   </script>
 </body>
 </html>
+<script>
+(() => {
+  const getSB = () => window.sb || (typeof sb !== 'undefined' ? sb : null);
+
+  const patchOrdersTable = async () => {
+    const sbClient = getSB();
+    const tbody = document.getElementById('ordersTbody');
+    const table = tbody?.closest('table');
+    if (!sbClient || !tbody || !table) return;
+
+    const headRow = table.querySelector('thead tr');
+    if (headRow && !headRow.querySelector('[data-addr-col]')) {
+      const th = document.createElement('th');
+      th.dataset.addrCol = '1';
+      th.textContent = 'العنوان التفصيلي';
+      const placeIdx = Array.from(headRow.children).findIndex(c => /المكان/.test(c.textContent || ''));
+      if (placeIdx >= 0 && headRow.children[placeIdx + 1]) headRow.insertBefore(th, headRow.children[placeIdx + 1]);
+      else headRow.appendChild(th);
+    }
+
+    const { data, error } = await sbClient.from('commandes').select('*').order('cree', { ascending: false });
+    if (error || !data) return;
+
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    rows.forEach((tr, i) => {
+      const o = data[i];
+      if (!o || tr.querySelector('[data-addr-cell]')) return;
+      const addr = [o.commune, o.adresse].filter(Boolean).join(' — ') || o.adresse || '-';
+      const td = document.createElement('td');
+      td.dataset.addrCell = '1';
+      td.textContent = addr;
+      const placeCell = tr.children[3];
+      if (placeCell && placeCell.nextElementSibling) tr.insertBefore(td, placeCell.nextElementSibling);
+      else tr.appendChild(td);
+    });
+  };
+
+  setInterval(patchOrdersTable, 1500);
+})();
+</script>
