@@ -925,4 +925,8 @@
   `;
   document.head.appendChild(style);
 })();
+  document.addEventListener('error', e => {
+  if (e.target && e.target.tagName === 'IMG') e.target.style.display = 'none';
+}, true);
+
 </script>
