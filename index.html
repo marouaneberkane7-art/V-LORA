@@ -1496,3 +1496,25 @@
   else document.addEventListener('DOMContentLoaded', mountSplash, { once: true });
 })();
 </script>
+<script>
+(() => {
+  const BG_URL = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
+  if (document.getElementById('vlBgForce')) return;
+  const style = document.createElement('style');
+  style.id = 'vlBgForce';
+  style.textContent = `
+    html, body:not(.light-mode) {
+      background: #090a0f linear-gradient(180deg, rgba(9,10,15,.78), rgba(9,10,15,.90)), url("${BG_URL}") center/cover no-repeat !important;
+    }
+    body:not(.light-mode) .card,
+    body:not(.light-mode) .product,
+    body:not(.light-mode) [class*="product-card"] {
+      background: rgba(15, 16, 24, 0.88) !important;
+      border: 1px solid rgba(212, 175, 55, 0.24) !important;
+      border-radius: 16px !important;
+      box-shadow: 0 16px 34px -12px rgba(0, 0, 0, 0.88) !important;
+    }
+  `;
+  document.head.appendChild(style);
+})();
+</script>
