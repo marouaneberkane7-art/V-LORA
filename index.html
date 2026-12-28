@@ -1535,4 +1535,21 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
 </script>
+<script>
+(() => {
+  const APK_URL = 'https://github.com/marouaneberkane7-art/V-LORA/releases/download/V1.0.0/app-release.apk';
+  const mountApkBtn = () => {
+    if (document.getElementById('vlApkBtn')) return;
+    const host = document.querySelector('header') || document.querySelector('footer') || document.body;
+    if (!host) return;
+    const a = document.createElement('a');
+    a.id = 'vlApkBtn';
+    a.href = APK_URL;
+    a.textContent = 'تحميل التطبيق';
+    a.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:#d4af37;color:#090a0f;font-weight:800;font-size:12px;text-decoration:none;margin:6px';
+    host.appendChild(a);
+  };
+  setInterval(mountApkBtn, 1000);
+})();
+</script>
 
