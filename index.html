@@ -1350,4 +1350,40 @@
   setInterval(paintAddresses, 1000);
 })();
 </script>
+<script>
+(() => {
+  const TARGETS = ['إعدادات المتجر', 'إضافة منتج'];
+
+  const collapseSections = () => {
+    TARGETS.forEach((label) => {
+      const heading = Array.from(document.querySelectorAll('h1,h2,h3,h4,div,p,label'))
+        .find(el => el.children.length === 0 && new RegExp(`^${label}$`).test((el.textContent || '').trim()));
+      if (!heading) return;
+
+      const panel = heading.closest('section, div[style*="background"], form') || heading.parentElement;
+      if (!panel || panel.dataset.vlCollapsedDone) return;
+      panel.dataset.vlCollapsedDone = '1';
+
+      const body = document.createElement('div');
+      body.style.display = 'none';
+      while (heading.nextSibling) body.appendChild(heading.nextSibling);
+      panel.appendChild(body);
+
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.style.cssText = 'width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#171824;color:#fff;font-weight:700;cursor:pointer;text-align:right;margin-bottom:8px';
+      row.innerHTML = `<span>${label}</span><span class="vl-arrow">›</span>`;
+      heading.replaceWith(row);
+
+      row.onclick = () => {
+        const open = body.style.display === 'none';
+        body.style.display = open ? '' : 'none';
+        row.querySelector('.vl-arrow').textContent = open ? '⌄' : '›';
+      };
+    });
+  };
+
+  setInterval(collapseSections, 700);
+})();
+</script>
 
