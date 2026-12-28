@@ -924,9 +924,17 @@
     }
   `;
   document.head.appendChild(style);
-})();
+  const FALLBACK = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
   document.addEventListener('error', e => {
-  if (e.target && e.target.tagName === 'IMG') e.target.style.display = 'none';
-}, true);
-
+    const img = e.target;
+    if (img && img.tagName === 'IMG' && !img.dataset.fb) {
+      img.dataset.fb = '1';
+      img.src = FALLBACK;
+      img.style.objectFit = 'contain';
+      img.style.padding = '12px';
+      img.style.background = '#0f1117';
+    }
+  }, true);
 </script>
+
+
