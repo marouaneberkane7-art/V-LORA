@@ -645,10 +645,11 @@
 </script>
 <script>
 (() => {
+  const getSB = () => window.sb || (typeof sb !== 'undefined' ? sb : null);
   const dict = {
-    ar: { dir: 'rtl', title: 'الإعدادات', lang: 'اللغة', theme: 'المظهر', dark: 'أسود', light: 'أبيض', save: 'حفظ الإعدادات', saved: 'تم حفظ الإعدادات' },
-    en: { dir: 'ltr', title: 'Settings', lang: 'Language', theme: 'Theme', dark: 'Dark', light: 'Light', save: 'Save Settings', saved: 'Settings saved' },
-    fr: { dir: 'ltr', title: 'Paramètres', lang: 'Langue', theme: 'Thème', dark: 'Sombre', light: 'Clair', save: 'Enregistrer', saved: 'Paramètres enregistrés' }
+    ar: { dir: 'rtl', counters: 'العدادات', settings: 'الإعدادات', lang: 'اللغة', theme: 'المظهر', dark: 'أسود', light: 'أبيض', save: 'حفظ', saved: 'تم الحفظ' },
+    en: { dir: 'ltr', counters: 'Counters', settings: 'Settings', lang: 'Language', theme: 'Theme', dark: 'Dark', light: 'Light', save: 'Save', saved: 'Saved' },
+    fr: { dir: 'ltr', counters: 'Compteurs', settings: 'Paramètres', lang: 'Langue', theme: 'Thème', dark: 'Sombre', light: 'Clair', save: 'Enregistrer', saved: 'Enregistré' }
   };
 
   const applyPrefs = (lang, theme) => {
@@ -661,89 +662,77 @@
     localStorage.setItem('vl_theme', theme);
   };
 
-  const init = () => {
+  const mountExtra = async () => {
     const panel = document.getElementById('adminPanel');
-    if (!panel || document.getElementById('vlSetSection')) return;
-
-    const nav = panel.parentElement?.querySelector('nav.nav') || document.querySelector('nav.nav');
-    if (!nav) return;
+    if (!panel || document.getElementById('vlExtraBox')) return;
 
     const langInit = localStorage.getItem('vl_lang') || 'ar';
     const themeInit = localStorage.getItem('vl_theme') || 'dark';
     applyPrefs(langInit, themeInit);
 
-    const sec = document.createElement('section');
-    sec.id = 'vlSetSection';
-    sec.className = 'card-box hidden';
-    sec.innerHTML = `
-      <h2 id="vlSetH" style="margin:0 0 10px">الإعدادات</h2>
+    const box = document.createElement('div');
+    box.id = 'vlExtraBox';
+    box.className = 'card-box';
+    box.style.marginTop = '14px';
+    box.innerHTML = `
+      <h3 id="vlCntH" style="margin:0 0 8px">العدادات</h3>
+      <div class="stats" id="vlCntGrid"></div>
+      <hr style="border:0;border-top:1px solid var(--border);margin:14px 0">
+      <h3 id="vlSetH" style="margin:0 0 8px">الإعدادات</h3>
       <div class="grid-in">
-        <div>
-          <label class="muted" id="vlLangL">اللغة</label>
-          <select id="vlLangS">
-            <option value="ar">العربية</option>
-            <option value="en">English</option>
-            <option value="fr">Français</option>
-          </select>
-        </div>
-        <div>
-          <label class="muted" id="vlThemeL">المظهر</label>
-          <select id="vlThemeS">
-            <option value="dark">أسود</option>
-            <option value="light">أبيض</option>
-          </select>
-        </div>
+        <select id="vlLangS"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option></select>
+        <select id="vlThemeS"><option value="dark">أسود</option><option value="light">أبيض</option></select>
       </div>
-      <button type="button" class="btn" id="vlSaveBtn">حفظ الإعدادات</button>
-      <div id="vlSetStatus" class="muted" style="color:var(--gold);margin-top:8px"></div>
+      <button type="button" class="btn" id="vlSavePrefs">حفظ</button>
+      <div id="vlPrefsMsg" class="muted" style="color:var(--gold);margin-top:6px"></div>
     `;
-    panel.appendChild(sec);
+    panel.appendChild(box);
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'vlNavSetBtn';
-    btn.textContent = 'ج. الإعدادات';
-    nav.style.display = 'grid';
-    nav.style.gridTemplateColumns = 'repeat(4,1fr)';
-    nav.appendChild(btn);
-
-    const langS = sec.querySelector('#vlLangS');
-    const themeS = sec.querySelector('#vlThemeS');
+    const langS = box.querySelector('#vlLangS');
+    const themeS = box.querySelector('#vlThemeS');
     langS.value = langInit;
     themeS.value = themeInit;
 
-    const syncText = () => {
+    const syncLabels = () => {
       const cfg = dict[langS.value] || dict.ar;
-      sec.querySelector('#vlSetH').textContent = cfg.title;
-      sec.querySelector('#vlLangL').textContent = cfg.lang;
-      sec.querySelector('#vlThemeL').textContent = cfg.theme;
+      box.querySelector('#vlCntH').textContent = cfg.counters;
+      box.querySelector('#vlSetH').textContent = cfg.settings;
       themeS.options[0].textContent = cfg.dark;
       themeS.options[1].textContent = cfg.light;
-      sec.querySelector('#vlSaveBtn').textContent = cfg.save;
+      box.querySelector('#vlSavePrefs').textContent = cfg.save;
     };
-    syncText();
+    syncLabels();
 
-    sec.querySelector('#vlSaveBtn').onclick = () => {
+    box.querySelector('#vlSavePrefs').onclick = () => {
       applyPrefs(langS.value, themeS.value);
-      syncText();
-      sec.querySelector('#vlSetStatus').textContent = (dict[langS.value] || dict.ar).saved;
+      syncLabels();
+      box.querySelector('#vlPrefsMsg').textContent = (dict[langS.value] || dict.ar).saved;
     };
 
-    const tabIds = ['tabAdd', 'tabProds', 'tabOrders', 'tabStatsOnly', 'vlSetSection'];
-    btn.onclick = () => {
-      tabIds.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.toggle('hidden', id !== 'vlSetSection');
-      });
-      nav.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
-    };
+    const sbClient = getSB();
+    if (!sbClient) return;
+    const [{ data: prods }, { data: orders }] = await Promise.all([
+      sbClient.from('produits').select('id'),
+      sbClient.from('commandes').select('statut,total')
+    ]);
+    const o = orders || [];
+    const cnt = st => o.filter(x => x.statut === st).length;
+    const sales = o.filter(x => x.statut !== 'annulee').reduce((s, x) => s + Number(x.total || 0), 0);
+    const fmt = n => new Intl.NumberFormat('fr-DZ').format(n || 0) + ' دج';
+    const card = (t, v) => `<div class="stat"><span class="muted">${t}</span><b>${v}</b></div>`;
+    box.querySelector('#vlCntGrid').innerHTML =
+      card('المنتجات', (prods || []).length) +
+      card('الطلبيات', o.length) +
+      card('قيد الانتظار', cnt('attente')) +
+      card('المؤكدة', cnt('confirmee')) +
+      card('تم التسليم', cnt('livree')) +
+      card('الملغاة', cnt('annulee')) +
+      card('المبيعات', fmt(sales));
   };
 
-  const timer = setInterval(() => {
-    init();
-    if (document.getElementById('vlSetSection')) clearInterval(timer);
-  }, 500);
+  setInterval(mountExtra, 900);
 })();
 </script>
+
 
   
