@@ -13,14 +13,21 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Init & build TWA
+      - name: Setup Android SDK & Bubblewrap
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
           npm i -g @bubblewrap/cli
           mkdir -p twa && cd twa
+          keytool -genkeypair -v -keystore ./velora.keystore -alias velora -keyalg RSA -keysize 2048 -validity 10000 -storepass velora123 -keypass velora123 -dname "CN=VELORA, OU=Store, O=VELORA, L=Algiers, S=Algiers, C=DZ"
           yes | bubblewrap init --manifest=https://v-lora-two.vercel.app/manifest.json || true
-          bubblewrap build || true
+          if [ -f twa-manifest.json ]; then
+            node -e 'const fs=require("fs");const m=JSON.parse(fs.readFileSync("twa-manifest.json","utf8"));m.signingKey={path:"./velora.keystore",alias:"velora"};fs.writeFileSync("twa-manifest.json",JSON.stringify(m,null,2));'
+            yes | bubblewrap build || true
+          fi
       - uses: actions/upload-artifact@v4
-        if-always: true
+        if: always()
         with:
           name: velora-apk
           path: twa/**/*.apk
+          if-no-files-found: ignore
