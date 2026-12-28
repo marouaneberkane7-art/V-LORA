@@ -836,3 +836,63 @@
   setInterval(polishModal, 400);
 })();
 </script>
+<script>
+(() => {
+  const getSB = () => window.sb || (typeof sb !== 'undefined' ? sb : null);
+
+  const patchOrdersWithThumbAndColor = async () => {
+    const sbClient = getSB();
+    const tbody = document.getElementById('ordersTbody');
+    const table = tbody?.closest('table');
+    if (!sbClient || !tbody || !table) return;
+
+    const [{ data: orders }, { data: prods }] = await Promise.all([
+      sbClient.from('commandes').select('*').order('cree', { ascending: false }),
+      sbClient.from('produits').select('id,nom,photos')
+    ]);
+    if (!orders || !prods) return;
+
+    const imgById = {};
+    const imgByName = {};
+    prods.forEach(p => {
+      const u = (Array.isArray(p.photos) && p.photos[0]) || '';
+      if (u) {
+        imgById[String(p.id)] = u;
+        if (p.nom) imgByName[String(p.nom).toLowerCase()] = u;
+      }
+    });
+
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    rows.forEach((tr, idx) => {
+      const o = orders[idx];
+      if (!o || tr.dataset.vlThumbDone) return;
+      tr.dataset.vlThumbDone = '1';
+
+      const kindCell = tr.children[4];
+      if (!kindCell) return;
+
+      const lines = Array.isArray(o.lignes) ? o.lignes : [];
+      const first = lines[0] || {};
+      const img = imgById[String(first.id || first.produit_id || '')]
+        || imgByName[String(first.nom || '').toLowerCase()]
+        || '';
+      const color = first.couleur || '';
+      const size = first.taille || '';
+      const qty = first.q || first.quantite || 1;
+      const name = first.nom || kindCell.textContent.trim();
+
+      kindCell.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px">
+          ${img ? `<img src="${img}" style="width:38px;height:38px;object-fit:cover;border-radius:8px;flex-shrink:0">` : ''}
+          <div>
+            <b>${name}</b> × ${qty}
+            ${(color || size) ? `<div style="font-size:11px;color:#94a3b8">${[color, size].filter(Boolean).join(' • ')}</div>` : ''}
+          </div>
+        </div>
+      `;
+    });
+  };
+
+  setInterval(patchOrdersWithThumbAndColor, 1000);
+})();
+</script>
