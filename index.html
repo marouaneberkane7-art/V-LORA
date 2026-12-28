@@ -957,4 +957,34 @@
   }, 250);
 })();
 </script>
+<script>
+(() => {
+  const pubBtn = () => document.querySelector('#tabAdd .btn');
+  const msgEl = () => document.getElementById('addMsg');
+  let armed = false;
+
+  const clearFields = () => {
+    ['pNom', 'pMarque', 'pPrix', 'pOldPrix', 'pStock', 'pTaille', 'pCouleur', 'pPhotos', 'pDescShort'].forEach(id => {
+      const inp = document.getElementById(id);
+      if (inp) inp.value = '';
+    });
+    const files = document.getElementById('pFiles');
+    if (files) files.value = '';
+    document.querySelectorAll('#vlPerfume10Grid input').forEach(i => { i.value = ''; });
+  };
+
+  setInterval(() => {
+    const btn = pubBtn();
+    const el = msgEl();
+    if (btn && !btn.__vlArmed) {
+      btn.__vlArmed = true;
+      btn.addEventListener('click', () => { armed = true; });
+    }
+    if (armed && el && /تم نشر|نجاح/i.test(el.textContent || '')) {
+      armed = false;
+      clearFields();
+    }
+  }, 250);
+})();
+</script>
 
