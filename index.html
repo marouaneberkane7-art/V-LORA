@@ -713,3 +713,59 @@
   }, 500);
 })();
 </script>
+<script>
+(() => {
+  const fixPerfumeBox = () => {
+    const box = document.getElementById('editBox');
+    if (!box) return;
+    const pills = Array.from(box.querySelectorAll('.pill'));
+    const perfPill = pills.find(b => /PERF_OPT:/i.test(b.textContent || ''));
+    if (!perfPill) return;
+
+    const row = perfPill.parentElement;
+    if (!row || row.dataset.vlFixed) return;
+    row.dataset.vlFixed = '1';
+
+    const items = pills
+      .map(b => b.textContent.replace(/^PERF_OPT:/i, '').trim())
+      .join(',')
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean)
+      .map(s => {
+        const m = s.match(/^(.+?):(\d+)$/);
+        return m ? { vol: m[1].trim(), price: Number(m[2]) } : null;
+      })
+      .filter(Boolean);
+
+    if (!items.length) return;
+    let activePrice = items[0].price;
+
+    const calcTotal = () => {
+      const wName = box.querySelector('#cWilaya')?.value;
+      const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
+      const isBur = box.querySelector('#cBur')?.classList.contains('active');
+      const ship = isBur ? Number(w.bureau || 400) : Number(w.domicile || 600);
+      const totalEl = box.querySelector('#cTotal');
+      if (totalEl) totalEl.textContent = `المجموع: ${(activePrice + ship).toLocaleString('fr-DZ')} دج`;
+    };
+
+    row.innerHTML = items.map((it, i) =>
+      `<button type="button" class="pill ${i===0?'active':''}" data-p="${it.price}">${it.vol} — ${it.price} دج</button>`
+    ).join('');
+
+    row.querySelectorAll('[data-p]').forEach(btn => btn.onclick = () => {
+      activePrice = Number(btn.dataset.p || 0);
+      row.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('active', x === btn));
+      calcTotal();
+    });
+
+    box.querySelector('#cWilaya')?.addEventListener('change', calcTotal);
+    box.querySelector('#cDom')?.addEventListener('click', () => setTimeout(calcTotal, 30));
+    box.querySelector('#cBur')?.addEventListener('click', () => setTimeout(calcTotal, 30));
+    calcTotal();
+  };
+
+  setInterval(fixPerfumeBox, 350);
+})();
+</script>
