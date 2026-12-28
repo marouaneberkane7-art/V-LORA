@@ -896,3 +896,33 @@
   setInterval(patchOrdersWithThumbAndColor, 1000);
 })();
 </script>
+<script>
+(() => {
+  const LOGO_URL = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
+  const style = document.createElement('style');
+  style.textContent = `
+    #shopScreen{position:relative;min-height:100vh}
+    #shopScreen::before{
+      content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+      background:
+        linear-gradient(180deg,rgba(9,11,16,.86),rgba(9,11,16,.92)),
+        url('${LOGO_URL}') center 38%/min(420px,78vw) no-repeat;
+      opacity:.32
+    }
+    #shopScreen > *{position:relative;z-index:1}
+    #shopGrid .p-card{
+      box-shadow:0 14px 34px rgba(0,0,0,.55),0 0 0 1px rgba(234,179,8,.16);
+      transition:transform .2s ease,box-shadow .2s ease
+    }
+    #shopGrid .p-card:hover{
+      transform:translateY(-3px);
+      box-shadow:0 20px 44px rgba(124,58,237,.28),0 0 0 1px rgba(234,179,8,.32)
+    }
+    #shopGrid .p-img{
+      position:relative;
+      box-shadow:inset 0 -38px 34px -18px rgba(9,11,16,.78)
+    }
+  `;
+  document.head.appendChild(style);
+})();
+</script>
