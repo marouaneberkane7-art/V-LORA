@@ -562,5 +562,7 @@
     patchOrderModalDesc();
   }, 1200);
 })();
+  setInterval(() => { const b = document.getElementById('editBox'); if (b && !b.dataset.d && window.prodsCache) { const p = window.prodsCache.find(x => b.innerHTML.includes(x.nom)); if (p?.description && isNaN(Number(p.description))) { b.insertAdjacentHTML('afterbegin', `<div style="margin:6px 0;color:#cbd5e1;font-size:13px">${p.description}</div>`); b.dataset.d = '1'; } } }, 700);
+
 </script>
    
