@@ -836,3 +836,58 @@
   setInterval(polishModal, 400);
 })();
 </script>
+<script>
+(() => {
+  const colorMap = {
+    'أسود': '#111111', 'اسود': '#111111', 'noir': '#111111', 'black': '#111111',
+    'أبيض': '#f8fafc', 'ابيض': '#f8fafc', 'blanc': '#f8fafc', 'white': '#f8fafc',
+    'رمادي': '#6b7280', 'gris': '#6b7280', 'gray': '#6b7280',
+    'أحمر': '#dc2626', 'احمر': '#dc2626', 'rouge': '#dc2626', 'red': '#dc2626',
+    'أزرق': '#2563eb', 'ازرق': '#2563eb', 'bleu': '#2563eb', 'blue': '#2563eb',
+    'أخضر': '#16a34a', 'اخضر': '#16a34a', 'vert': '#16a34a', 'green': '#16a34a',
+    'وردي': '#ec4899', 'rose': '#ec4899', 'pink': '#ec4899',
+    'بنفسجي': '#7c3aed', 'violet': '#7c3aed', 'purple': '#7c3aed',
+    'بني': '#78350f', 'marron': '#78350f', 'brown': '#78350f',
+    'ذهبي': '#eab308', 'doré': '#eab308', 'gold': '#eab308',
+    'بيج': '#d6c7b2', 'beige': '#d6c7b2'
+  };
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .vl-swatch{width:36px;height:36px;border-radius:999px;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0;outline:2px solid transparent;outline-offset:2px;transition:.15s}
+    .vl-swatch.active{outline-color:#7c3aed;border-color:#fff}
+  `;
+  document.head.appendChild(style);
+
+  const convertSwatches = () => {
+    const box = document.getElementById('editBox');
+    if (!box) return;
+    box.querySelectorAll('.pill-row').forEach(row => {
+      if (row.dataset.vlSwatched) return;
+      const btns = Array.from(row.querySelectorAll('.pill'));
+      if (!btns.length) return;
+      const matched = btns.map(b => {
+        const label = b.textContent.trim();
+        const key = label.toLowerCase();
+        const hex = colorMap[key] || colorMap[label] || (/^#?[0-9a-f]{3,6}$/i.test(key) ? (key.startsWith('#') ? key : '#' + key) : null);
+        return { btn: b, label, hex };
+      });
+      if (!matched.some(m => m.hex)) return;
+      row.dataset.vlSwatched = '1';
+      row.style.gap = '12px';
+      row.innerHTML = matched.map(m => {
+        const bg = m.hex || '#334155';
+        const isActive = m.btn.classList.contains('active') ? 'active' : '';
+        return `<button type="button" class="vl-swatch ${isActive}" title="${m.label}" style="background:${bg}" data-color="${m.label}"></button>`;
+      }).join('');
+      row.querySelectorAll('.vl-swatch').forEach(sw => sw.onclick = () => {
+        row.querySelectorAll('.vl-swatch').forEach(x => x.classList.remove('active'));
+        sw.classList.add('active');
+        if (typeof window.pickC === 'function') window.pickC(sw, 'c', sw.dataset.color);
+      });
+    });
+  };
+
+  setInterval(convertSwatches, 400);
+})();
+</script>
