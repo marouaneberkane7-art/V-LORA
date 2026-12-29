@@ -778,74 +778,8 @@
   setInterval(() => { mountQualityBox(); mountQualityModal(); }, 500);
 })();
 </script>
-<script>
-(() => {
-  const FREE_SHIP = 6000;
-  const parseNum = s => Number(String(s || '').replace(/[^\d]/g, '') || 0);
-
-  const captureBeforePublish = () => {
-    const btn = Array.from(document.querySelectorAll('#tabAdd button')).find(b => /نشر المنتج/.test(b.textContent || ''));
-    if (!btn || btn.__vlQualCap) return;
-    btn.__vlQualCap = true;
-
-    btn.addEventListener('click', () => {
-      const nom = (document.getElementById('pNom')?.value || '').trim();
-      const rows = Array.from(document.querySelectorAll('#vlQualRows > div')).map(r => {
-        const n = (r.querySelector('.q-name')?.value || '').trim();
-        const p = parseNum(r.querySelector('.q-price')?.value);
-        return n && p > 0 ? `${n}:${p}` : '';
-      }).filter(Boolean);
-      window.__vlPendingQual = { nom, spec: rows.join(',') };
-    }, true);
-  };
-
-  const watchPublishMsg = () => {
-    const msg = document.getElementById('addMsg');
-    const q = window.__vlPendingQual;
-    if (!msg || !q || !q.spec || !q.nom || !window.sb) return;
-    if (!/تم نشر/i.test(msg.textContent || '')) return;
-    if (msg.dataset.vlQualSaved === q.nom + '|' + q.spec) return;
-    msg.dataset.vlQualSaved = q.nom + '|' + q.spec;
-
-    (async () => {
-      const { data } = await window.sb.from('produits').select('id,couleur').eq('nom', q.nom).order('cree', { ascending: false }).limit(1);
-      const row = data?.[0];
-      if (!row) return;
-      const base = String(row.couleur || '').split('|QUAL:')[0].trim();
-      await window.sb.from('produits').update({ couleur: `${base}|QUAL:${q.spec}` }).eq('id', row.id);
-      if (typeof window.refreshAll === 'function') window.refreshAll();
-    })();
-  };
-
-  const syncModalQualAndTotal = () => {
-    const box = document.getElementById('editBox');
-    if (!box || !box.querySelector('#cSubmit')) return;
-
-    const title = box.querySelector('#cTitle, h3')?.textContent || '';
-    const prod = (window.prodsCache || []).find(p => p.nom && title.includes(p.nom));
-    const baseProdPrice = parseNum(prod?.prix) || parseNum(title.split('—')[1]);
-
-    const m = String(prod?.couleur || '').match(/\|QUAL:(.+)$/);
-    const quals = (m ? m[1] : '').split(',').map(x => {
-      const [label, price] = x.split(':').map(s => s.trim());
-      return label && parseNum(price) > 0 ? { label, price: parseNum(price) } : null;
-    }).filter(Boolean);
-
-    if (quals.length && !box.querySelector('[data-vl-qual-clean]')) {
-      box.querySelectorAll('[data-vl-qual-row],[data-vl-qual-fixed]').forEach(el => el.remove());
-      const anchor = box.querySelector('[data-color]')?.parentElement || box.querySelector('#cNom');
-      const wrap = document.createElement('div');
-      wrap.dataset.vlQualClean = '1';
-      wrap.innerHTML = `
-        <div class="muted" style="margin-top:8px">نوع الجودة والسعر</div>
-        <div class="pill-row">${quals.map((q, i) => `<button type="button" class="pill ${i === 0 ? 'active' : ''}" data-qprice="${q.price}">${q.label} — ${q.price.toLocaleString('fr-DZ')} دج</button>`).join('')}</div>
-      `;
-      anchor.after(wrap);
-      wrap.querySelectorAll('.pill').forEach(b => b.addEventListener('click', () => {
-        wrap.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
-        b.classList.add('active');
-      }));
-    }
+<m>
+((
 
     const qPrice = parseNum(box.querySelector('[data-vl-qual-clean] .pill.active')?.dataset.qprice);
     const qty = Math.max(1, parseNum(box.querySelector('#cQtyVal')?.textContent) || 1);
@@ -865,5 +799,55 @@
   };
 
   setInterval(() => { captureBeforePublish(); watchPublishMsg(); syncModalQualAndTotal(); }, 400);
+})();
+</script>
+<script>
+(() => {
+  const FREE_SHIP = 6000;
+  const num = v => Number(String(v || '').replace(/[^\d]/g, '') || 0);
+
+  const cleanCardText = () => {
+    document.querySelectorAll('#shopGrid .p-card .muted').forEach(el => {
+      const t = el.textContent || '';
+      if (t.includes('function') || t.includes('document.') || t.includes('const ')) {
+        el.textContent = t.split('function')[0].trim() || 'منتج';
+      }
+    });
+  };
+
+  const fixModalMath = () => {
+    const box = document.getElementById('editBox');
+    const totalEl = box?.querySelector('#cTotal');
+    if (!box || !totalEl) return;
+
+    const title = box.querySelector('#cTitle, h3')?.textContent || '';
+    const prod = (window.prodsCache || []).find(p => p.nom && title.includes(p.nom));
+    const unitPrice = num(prod?.prix) || 2500;
+
+    const qualBtn = box.querySelector('[data-vl-qual-clean] .pill.active, [data-vl-qual-fixed] .pill.active, [data-vl-qual-row] .pill.active');
+    const qualPrice = num(qualBtn?.dataset?.qprice || qualBtn?.textContent?.match(/(\d[\d\s]*)\s*دج/)?.[1]);
+
+    const qty = Math.max(1, num(box.querySelector('#cQtyVal')?.textContent) || 1);
+    const wName = box.querySelector('#cWilaya')?.value;
+    const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
+    const isBur = box.querySelector('#cBur')?.classList.contains('active');
+    const baseShip = isBur ? (num(w.bureau) || 400) : (num(w.domicile) || 600);
+
+    const subtotal = (unitPrice + qualPrice) * qty;
+    const ship = subtotal >= FREE_SHIP ? 0 : baseShip;
+    const total = subtotal + ship;
+
+    const shipEl = box.querySelector('#cShipInfo');
+    const nextShip = ship === 0 ? 'التوصيل: مجاني (0 دج)' : `التوصيل: ${ship.toLocaleString('fr-DZ')} دج`;
+    const nextTotal = `المجموع: ${total.toLocaleString('fr-DZ')} دج`;
+
+    if (shipEl && shipEl.textContent !== nextShip) shipEl.textContent = nextShip;
+    if (totalEl.textContent !== nextTotal) totalEl.textContent = nextTotal;
+  };
+
+  setInterval(() => {
+    cleanCardText();
+    fixModalMath();
+  }, 350);
 })();
 </script>
