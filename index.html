@@ -1626,3 +1626,45 @@ if ('serviceWorker' in navigator) {
   setInterval(applyFreeShipping, 800);
 })();
 </script>
+<script>
+(() => {
+  const mountQty = () => {
+    const modal = document.querySelector('[role="dialog"], .modal, .order-modal');
+    if (!modal || modal.dataset.vlQtyDone) return;
+    const totalEl = Array.from(modal.querySelectorAll('*')).find(el =>
+      el.children.length === 0 && /المجموع\s*[:：]?\s*\d+/.test(el.textContent || '')
+    );
+    if (!totalEl) return;
+
+    const match = (totalEl.textContent || '').match(/(\d[\d\s]*)/);
+    const unitPrice = match ? Number(match[1].replace(/\s+/g, '')) : 0;
+    if (!unitPrice) return;
+
+    modal.dataset.vlQtyDone = '1';
+    let qty = 1;
+
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:8px 12px;border-radius:12px;background:#151621;border:1px solid rgba(255,255,255,.14);color:#fff';
+    bar.innerHTML = `
+      <span style="font-size:13px;font-weight:700">الكمية</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button id="vlQtyMinus" type="button" style="width:32px;height:32px;border-radius:8px;border:0;background:#2b2e42;color:#fff;font-weight:800;cursor:pointer">-</button>
+        <span id="vlQtyVal" style="min-width:24px;text-align:center;font-weight:800">1</span>
+        <button id="vlQtyPlus" type="button" style="width:32px;height:32px;border-radius:8px;border:0;background:#7c3aed;color:#fff;font-weight:800;cursor:pointer">+</button>
+      </div>`;
+    totalEl.parentElement?.insertBefore(bar, totalEl);
+
+    const render = () => {
+      bar.querySelector('#vlQtyVal').textContent = String(qty);
+      const sum = unitPrice * qty;
+      const shipNote = sum >= 6000 ? ' — توصيل مجاني (0 دج)' : '';
+      totalEl.textContent = `المجموع: ${sum.toLocaleString('fr-DZ')} دج${shipNote}`;
+    };
+
+    bar.querySelector('#vlQtyMinus').onclick = () => { if (qty > 1) { qty--; render(); } };
+    bar.querySelector('#vlQtyPlus').onclick = () => { qty++; render(); };
+  };
+
+  setInterval(mountQty, 600);
+})();
+</script>
