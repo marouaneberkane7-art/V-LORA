@@ -778,3 +778,102 @@
   setInterval(() => { mountQualityBox(); mountQualityModal(); }, 500);
 })();
 </script>
+<script>
+(() => {
+  const FREE_SHIP = 6000;
+  const parseNum = s => Number(String(s || '').replace(/[^\d]/g, '') || 0);
+
+  const patchAddProduct = () => {
+    if (typeof window.addProduct !== 'function' || window.addProduct.__vlVideoFix) return;
+    const orig = window.addProduct;
+    window.addProduct = async function (...args) {
+      const rows = Array.from(document.querySelectorAll('#vlQualRows > div')).map(r => {
+        const n = r.querySelector('.q-name')?.value.trim();
+        const p = parseNum(r.querySelector('.q-price')?.value);
+        return n && p > 0 ? `${n}:${p}` : '';
+      }).filter(Boolean);
+      const qualSpec = rows.join(',');
+      const nom = document.getElementById('pNom')?.value.trim();
+
+      await orig.apply(this, args);
+
+      if (qualSpec && nom && window.sb) {
+        const { data } = await window.sb.from('produits').select('id,couleur').eq('nom', nom).order('cree', { ascending: false }).limit(1);
+        const row = data?.[0];
+        if (row) {
+          const base = String(row.couleur || '').split('|QUAL:')[0].trim();
+          await window.sb.from('produits').update({ couleur: `${base}|QUAL:${qualSpec}` }).eq('id', row.id);
+        }
+      }
+    };
+    window.addProduct.__vlVideoFix = true;
+  };
+
+  const patchModal = () => {
+    const box = document.getElementById('editBox');
+    if (!box || !box.querySelector('#cSubmit')) return;
+
+    const title = box.querySelector('#cTitle, h3')?.textContent || '';
+    const prod = (window.prodsCache || []).find(p => p.nom && title.includes(p.nom));
+    const baseProdPrice = parseNum(prod?.prix) || parseNum(title.split('—')[1]);
+
+    const rawColor = String(prod?.couleur || '');
+    const match = rawColor.match(/\|QUAL:(.+)$/);
+    const quals = (match ? match[1] : 'قطن:500,بلاستيك:300').split(',').map(x => {
+      const [label, price] = x.split(':').map(s => s.trim());
+      return label && parseNum(price) > 0 ? { label, price: parseNum(price) } : null;
+    }).filter(Boolean);
+
+    let qualWrap = box.querySelector('[data-vl-qual-fixed]');
+    if (!qualWrap && quals.length) {
+      box.querySelector('[data-vl-qual-row]')?.remove();
+      const colorRow = box.querySelector('[data-color]')?.parentElement;
+      qualWrap = document.createElement('div');
+      qualWrap.dataset.vlQualFixed = '1';
+      qualWrap.innerHTML = `
+        <div class="muted" style="margin-top:8px">نوع الجودة والسعر</div>
+        <div class="pill-row">${quals.map((q, i) => `<button type="button" class="pill ${i === 0 ? 'active' : ''}" data-qname="${q.label}" data-qprice="${q.price}">${q.label} — ${q.price.toLocaleString('fr-DZ')} دج</button>`).join('')}</div>
+      `;
+      (colorRow || box.querySelector('#cNom')).after(qualWrap);
+    }
+
+    const recalcExact = () => {
+      const activeQ = box.querySelector('[data-vl-qual-fixed] .pill.active');
+      const qPrice = parseNum(activeQ?.dataset.qprice);
+      const qty = Math.max(1, parseNum(box.querySelector('#cQtyVal')?.textContent) || 1);
+      const wName = box.querySelector('#cWilaya')?.value;
+      const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
+      const isBur = box.querySelector('#cBur')?.classList.contains('active');
+      const baseShip = isBur ? parseNum(w.bureau) || 400 : parseNum(w.domicile) || 600;
+      const subtotal = (baseProdPrice + qPrice) * qty;
+      const ship = subtotal >= FREE_SHIP ? 0 : baseShip;
+      const shipEl = box.querySelector('#cShipInfo');
+      const totalEl = box.querySelector('#cTotal');
+      if (shipEl) shipEl.textContent = ship === 0 ? 'التوصيل: مجاني (0 دج)' : `التوصيل: ${ship.toLocaleString('fr-DZ')} دج`;
+      if (totalEl) totalEl.textContent = `المجموع: ${(subtotal + ship).toLocaleString('fr-DZ')} دج`;
+    };
+
+    if (qualWrap && !qualWrap.dataset.bound) {
+      qualWrap.dataset.bound = '1';
+      qualWrap.querySelectorAll('.pill').forEach(btn => btn.addEventListener('click', () => {
+        qualWrap.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active');
+        recalcExact();
+      }));
+    }
+
+    ['#cQtyMinus','#cQtyPlus','#cWilaya','#cDom','#cBur'].forEach(sel => {
+      const el = box.querySelector(sel);
+      if (el && !el.dataset.vlRecalc) {
+        el.dataset.vlRecalc = '1';
+        el.addEventListener('click', () => setTimeout(recalcExact, 20));
+        el.addEventListener('change', () => setTimeout(recalcExact, 20));
+      }
+    });
+
+    recalcExact();
+  };
+
+  setInterval(() => { patchAddProduct(); patchModal(); }, 400);
+})();
+</script>
