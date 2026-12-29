@@ -150,11 +150,17 @@
           </select>
           <input id="pNom" placeholder="اسم المنتج" />
           <input id="pMarque" placeholder="الماركة" />
+          <input id="pCode" placeholder="Code produit" dir="ltr" />
           <input id="pPrix" type="number" placeholder="السعر (دج)" />
           <select id="pCat"><option value="Mixte">Mixte</option><option value="Homme">Homme</option><option value="Femme">Femme</option></select>
           <input id="pStock" type="number" placeholder="المخزون" />
           <input id="pTaille" placeholder="المقاسات (S,M,L,XL)" />
           <input id="pCouleur" placeholder="الألوان (أسود,أبيض)" />
+          <div id="vlQualityBox" style="grid-column:1/-1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px">
+            <div class="muted" style="color:var(--gold);font-weight:700">أنواع الجودة وأسعارها (دج)</div>
+            <div id="vlQualRows" style="display:flex;flex-direction:column;gap:8px"></div>
+            <button type="button" class="hdr-btn" id="vlAddQualRow" style="align-self:flex-start">+ إضافة جودة</button>
+          </div>
           <input id="pPhotos" placeholder="روابط الصور مفصولة بفاصلة" />
           <input id="pDescShort" placeholder="وصف صغير للمنتج (اختياري)" />
         </div>
@@ -255,6 +261,21 @@
       `<div><small class="muted">${v}</small><input type="number" data-vol="${v}" placeholder="دج" /></div>`
     ).join('');
 
+    const addQualRow = (name = '', price = '') => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:grid;grid-template-columns:1fr 120px auto;gap:8px;align-items:center';
+      row.innerHTML = `
+        <input class="q-name" placeholder="مثال: قطن أو بلاستيك" value="${name}" />
+        <input class="q-price" type="number" placeholder="السعر (دج)" value="${price}" />
+        <button type="button" class="mini q-del" style="background:#dc2626">×</button>
+      `;
+      row.querySelector('.q-del').onclick = () => row.remove();
+      document.getElementById('vlQualRows').appendChild(row);
+    };
+    addQualRow('قطن', '500');
+    addQualRow('بلاستيك', '300');
+    document.getElementById('vlAddQualRow').onclick = () => addQualRow('', '');
+
     window.togglePerfumeGrid = () => {
       document.getElementById('perfumeGrid').classList.toggle('hidden', document.getElementById('pType').value !== 'parfum');
     };
@@ -316,13 +337,12 @@
       });
       const digits = '213' + String(c.phone || '').replace(/^0+/, '').replace(/\D/g, '');
       document.getElementById('waFab').href = `https://wa.me/${digits}`;
-      const links = [
+      document.getElementById('shopSocials').innerHTML = [
         ['tt','TikTok','ico-tt'], ['fb','Facebook','ico-fb'], ['ig','Instagram','ico-ig'], ['tg','Telegram','ico-tg']
       ].map(([k,lbl,cls]) => {
         const href = toUrl(k, c[k]);
         return href ? `<a class="social-ico ${cls}" href="${href}" target="_blank" rel="noopener" aria-label="${lbl}" title="${lbl}">${SVG[k]}</a>` : '';
       }).join('');
-      document.getElementById('shopSocials').innerHTML = links;
     };
 
     window.saveStoreCfg = () => {
@@ -433,16 +453,31 @@
       return opts.length ? opts : null;
     };
 
+    const parseQualOpts = c => {
+      const m = String(c || '').match(/\|QUAL:(.+)$/);
+      if (!m) return [];
+      return m[1].split(',').map(x => {
+        const [label, price] = x.split(':').map(s => s.trim());
+        const num = Number(price);
+        return label && num > 0 ? { label, price: num } : null;
+      }).filter(Boolean);
+    };
+
     window.openCustomerOrder = id => {
       const p = prodsCache.find(x => String(x.id) === String(id));
       if (!p) return;
       const photos = (p.photos && p.photos.length) ? p.photos : ['https://placehold.co/600x400/171b28/eab308?text=BOUTIQUE+FIFI'];
       const perfOpts = parsePerfOpts(p.taille);
       const sizes = perfOpts ? [] : (p.taille || 'S,M,L,XL').split(',').map(s => s.trim()).filter(Boolean);
-      const colors = (p.couleur || 'أسود,أبيض').split(',').map(s => s.trim()).filter(Boolean);
+      const cleanColorStr = String(p.couleur || 'أسود,أبيض').split('|QUAL:')[0];
+      const colors = cleanColorStr.split(',').map(s => s.trim()).filter(Boolean);
+      const qualOpts = parseQualOpts(p.couleur);
+
       let selSize = perfOpts ? perfOpts[0].label : (sizes[0] || '');
       let selColor = colors[0] || '';
       let unitPrice = perfOpts ? perfOpts[0].price : Number(p.prix || 0);
+      let qualPrice = qualOpts.length ? qualOpts[0].price : 0;
+      let selQual = qualOpts.length ? qualOpts[0].label : '';
       let mode = 'domicile', qty = 1;
 
       const box = document.getElementById('editBox');
@@ -456,6 +491,9 @@
           : `<div class="muted" style="margin-top:8px">المقاس</div><div class="pill-row">${sizes.map((s,i)=>`<button type="button" class="pill ${i===0?'active':''}" data-size="${s}">${s}</button>`).join('')}</div>`}
         <div class="muted" style="margin-top:8px">اللون</div>
         <div class="pill-row">${colors.map((c,i)=>`<button type="button" class="pill ${i===0?'active':''}" data-color="${c}">${c}</button>`).join('')}</div>
+        ${qualOpts.length
+          ? `<div class="muted" style="margin-top:8px">نوع الجودة والسعر</div><div class="pill-row" id="cQualRow">${qualOpts.map((q,i)=>`<button type="button" class="pill ${i===0?'active':''}" data-qprice="${q.price}" data-qlabel="${q.label}">${q.label} — ${fmt(q.price)}</button>`).join('')}</div>`
+          : ''}
         <input id="cNom" placeholder="الاسم واللقب" style="margin-top:10px" />
         <input id="cTel" placeholder="رقم الهاتف" style="margin-top:8px" />
         <div class="grid-in">
@@ -489,9 +527,9 @@
       const recalc = () => {
         const w = wilayasCache.find(x => x.wilaya === document.getElementById('cWilaya').value) || { domicile:600, bureau:400 };
         const baseShip = mode === 'bureau' ? Number(w.bureau || 400) : Number(w.domicile || 600);
-        const subtotal = unitPrice * qty;
+        const subtotal = (unitPrice + qualPrice) * qty;
         const ship = subtotal >= FREE_SHIP ? 0 : baseShip;
-        document.getElementById('cTitle').textContent = `${p.nom} — ${fmt(unitPrice)}`;
+        document.getElementById('cTitle').textContent = `${p.nom} — ${fmt(unitPrice + qualPrice)}`;
         document.getElementById('cQtyVal').textContent = String(qty);
         document.getElementById('cShipInfo').textContent = ship === 0 ? 'التوصيل: مجاني (0 دج)' : `التوصيل: ${fmt(ship)}`;
         document.getElementById('cTotal').textContent = `المجموع: ${fmt(subtotal + ship)}`;
@@ -500,6 +538,7 @@
       box.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { box.querySelectorAll('[data-size]').forEach(x=>x.classList.remove('active')); b.classList.add('active'); selSize = b.dataset.size; });
       box.querySelectorAll('#cPerfRow [data-price]').forEach(b => b.onclick = () => { box.querySelectorAll('#cPerfRow [data-price]').forEach(x=>x.classList.remove('active')); b.classList.add('active'); unitPrice = Number(b.dataset.price); selSize = b.dataset.label; recalc(); });
       box.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { box.querySelectorAll('[data-color]').forEach(x=>x.classList.remove('active')); b.classList.add('active'); selColor = b.dataset.color; });
+      box.querySelectorAll('#cQualRow [data-qprice]').forEach(b => b.onclick = () => { box.querySelectorAll('#cQualRow [data-qprice]').forEach(x=>x.classList.remove('active')); b.classList.add('active'); qualPrice = Number(b.dataset.qprice); selQual = b.dataset.qlabel; recalc(); });
       document.getElementById('cDom').onclick = () => { mode='domicile'; cDom.classList.add('active'); cBur.classList.remove('active'); recalc(); };
       document.getElementById('cBur').onclick = () => { mode='bureau'; cBur.classList.add('active'); cDom.classList.remove('active'); recalc(); };
       document.getElementById('cWilaya').onchange = recalc;
@@ -509,11 +548,13 @@
 
       document.getElementById('cSubmit').onclick = async () => {
         const nom = document.getElementById('cNom').value.trim(), tel = document.getElementById('cTel').value.trim();
-        const wilaya = document.getElementById('cWilaya').value, addr = document.getElementById('cAddr').value.trim();
+        const wilaya = document.getElementById('cWilaya').value;
+        const rawAddr = document.getElementById('cAddr').value.trim();
         if (!nom || !tel) return alert('أدخل الاسم واللقب ورقم الهاتف');
+        const addr = selQual ? `${rawAddr} (${selQual})` : rawAddr;
         const { error } = await sb.rpc('commander', {
-          p_nom:nom, p_tel:tel, p_wilaya:wilaya, p_commune:addr, p_adresse:addr, p_mode:mode,
-          p_lignes:[{ id:p.id, nom:p.nom, taille:selSize, couleur:selColor, q:qty, prix:unitPrice }]
+          p_nom:nom, p_tel:tel, p_wilaya:wilaya, p_commune:rawAddr, p_adresse:addr, p_mode:mode,
+          p_lignes:[{ id:p.id, nom:p.nom, taille:selSize, couleur:selColor, q:qty, prix:unitPrice + qualPrice }]
         });
         if (error) return alert(error.message);
         alert('تم تسجيل طلبك بنجاح!'); closeEdit();
@@ -542,14 +583,26 @@
       const taille = perf.length ? `PERF_OPT:${perf.join(',')}` : document.getElementById('pTaille').value.trim();
       const prix = perf.length ? Number(perf[0].split(':')[1]) : Number(document.getElementById('pPrix').value || 0);
       const photos = document.getElementById('pPhotos').value.split(',').map(s=>s.trim()).filter(Boolean);
+      const code = document.getElementById('pCode').value.trim();
+      const baseDesc = document.getElementById('pDescShort').value.trim();
+      const description = code ? (baseDesc ? `${baseDesc} — Code: ${code}` : `Code: ${code}`) : baseDesc;
+
+      const quals = Array.from(document.querySelectorAll('#vlQualRows > div')).map(r => {
+        const n = r.querySelector('.q-name')?.value.trim();
+        const pr = Number(r.querySelector('.q-price')?.value || 0);
+        return n && pr > 0 ? `${n}:${pr}` : '';
+      }).filter(Boolean).join(',');
+      const baseColor = document.getElementById('pCouleur').value.trim();
+      const couleur = quals ? `${baseColor}|QUAL:${quals}` : baseColor;
+
       const { error } = await sb.from('produits').insert({
         type_produit:type, nom:document.getElementById('pNom').value.trim(), marque:document.getElementById('pMarque').value.trim(),
-        prix, description:document.getElementById('pDescShort').value.trim(), categorie:document.getElementById('pCat').value,
-        stock:Number(document.getElementById('pStock').value||0), taille, couleur:document.getElementById('pCouleur').value.trim(), photos, publie:true
+        prix, description, categorie:document.getElementById('pCat').value,
+        stock:Number(document.getElementById('pStock').value||0), taille, couleur, photos, publie:true
       });
       document.getElementById('addMsg').textContent = error ? error.message : 'تم نشر المنتج!';
       if (!error) {
-        ['pNom','pMarque','pPrix','pStock','pTaille','pCouleur','pPhotos','pDescShort'].forEach(id => document.getElementById(id).value = '');
+        ['pNom','pMarque','pCode','pPrix','pStock','pTaille','pCouleur','pPhotos','pDescShort'].forEach(id => document.getElementById(id).value = '');
         document.querySelectorAll('#perfumeInputs input').forEach(i => i.value = '');
         stagedFiles.forEach(item => URL.revokeObjectURL(item.url));
         stagedFiles = [];
@@ -612,240 +665,5 @@
     const { data: sess } = await sb.auth.getSession();
     if (sess?.session) showApp(); else openShop();
   </script>
-<script>
-(() => {
-  const mountCodeField = () => {
-    const marque = document.getElementById('pMarque');
-    if (!marque || document.getElementById('pCode')) return;
-    const inp = document.createElement('input');
-    inp.id = 'pCode';
-    inp.placeholder = 'Code produit';
-    inp.dir = 'ltr';
-    marque.after(inp);
-
-    const origInsert = window.sb?.from?.bind(window.sb);
-    if (typeof window.addProduct === 'function' && !window.addProduct.__vlCodeHook) {
-      const origAdd = window.addProduct;
-      window.addProduct = async function (...args) {
-        const descEl = document.getElementById('pDescShort');
-        const code = (document.getElementById('pCode')?.value || '').trim();
-        const prevDesc = descEl ? descEl.value : '';
-        if (code && descEl && !descEl.value.includes(code)) {
-          descEl.value = prevDesc ? `${prevDesc} — Code: ${code}` : `Code: ${code}`;
-        }
-        await origAdd.apply(this, args);
-        if (descEl) descEl.value = prevDesc;
-        const codeEl = document.getElementById('pCode');
-        if (codeEl && /تم نشر/i.test(document.getElementById('addMsg')?.textContent || '')) codeEl.value = '';
-      };
-      window.addProduct.__vlCodeHook = true;
-    }
-    void origInsert;
-  };
-  setInterval(mountCodeField, 500);
-})();
-</script>
-<script>
-(() => {
-  const mountQualityBox = () => {
-    const colorInp = document.getElementById('pCouleur');
-    if (!colorInp || document.getElementById('vlQualityBox')) return;
-    document.getElementById('pQuality')?.remove();
-
-    const box = document.createElement('div');
-    box.id = 'vlQualityBox';
-    box.style.cssText = 'grid-column:1/-1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px';
-    box.innerHTML = `
-      <div class="muted" style="color:var(--gold);font-weight:700">أنواع الجودة وأسعارها (دج)</div>
-      <div id="vlQualRows" style="display:flex;flex-direction:column;gap:8px"></div>
-      <button type="button" class="hdr-btn" id="vlAddQualRow" style="align-self:flex-start">+ إضافة جودة</button>
-    `;
-    colorInp.after(box);
-
-    const addRow = (name = '', price = '') => {
-      const row = document.createElement('div');
-      row.style.cssText = 'display:grid;grid-template-columns:1fr 120px auto;gap:8px;align-items:center';
-      row.innerHTML = `
-        <input class="q-name" placeholder="مثال: قطن أو بلاستيك" value="${name}" />
-        <input class="q-price" type="number" placeholder="السعر (دج)" value="${price}" />
-        <button type="button" class="mini q-del" style="background:#dc2626">×</button>
-      `;
-      row.querySelector('.q-del').onclick = () => row.remove();
-      document.getElementById('vlQualRows').appendChild(row);
-    };
-
-    addRow('قطن', '500');
-    addRow('بلاستيك', '300');
-    document.getElementById('vlAddQualRow').onclick = () => addRow('', '');
-
-    const collectQuals = () => Array.from(document.querySelectorAll('#vlQualRows > div'))
-      .map(r => {
-        const n = r.querySelector('.q-name')?.value.trim();
-        const p = Number(r.querySelector('.q-price')?.value || 0);
-        return n && p > 0 ? `${n}:${p}` : '';
-      }).filter(Boolean).join(',');
-
-    if (typeof window.addProduct === 'function' && !window.addProduct.__vlQualRowsHook) {
-      const origAdd = window.addProduct;
-      window.addProduct = async function (...args) {
-        const spec = collectQuals();
-        const prevC = colorInp.value;
-        await origAdd.apply(this, args);
-        if (spec && window.sb) {
-          const nom = (document.getElementById('pNom')?.value || '').trim() || colorInp.dataset.vlLastNom;
-          if (nom) {
-            const { data } = await window.sb.from('produits').select('id,couleur').eq('nom', nom).order('id', { ascending: false }).limit(1);
-            const row = data?.[0];
-            if (row && !String(row.couleur || '').includes('QUAL:')) {
-              const base = String(row.couleur || prevC || '').trim();
-              await window.sb.from('produits').update({ couleur: `${base}|QUAL:${spec}` }).eq('id', row.id);
-            }
-          }
-        }
-        colorInp.dataset.vlLastNom = (document.getElementById('pNom')?.value || '').trim();
-      };
-      window.addProduct.__vlQualRowsHook = true;
-    }
-  };
-
-  const mountQualityModal = () => {
-    const box = document.getElementById('editBox');
-    const colorBtn = box?.querySelector('[data-color]');
-    if (!box || !colorBtn || box.querySelector('[data-vl-qual-row]')) return;
-
-    const title = box.querySelector('#cTitle, h3')?.textContent || '';
-    const prod = (window.prodsCache || []).find(p => p.nom && title.includes(p.nom));
-    const m = String(prod?.couleur || '').match(/\|QUAL:(.+)$/);
-    const opts = (m ? m[1] : 'قطن:500,بلاستيك:300').split(',').map(x => {
-      const [label, price] = x.split(':').map(s => s.trim());
-      return label && Number(price) > 0 ? { label, price: Number(price) } : null;
-    }).filter(Boolean);
-    if (!opts.length) return;
-
-    const colorRow = colorBtn.parentElement;
-    colorRow.querySelectorAll('[data-color]').forEach(b => {
-      b.textContent = String(b.dataset.color || '').replace(/\|QUAL:.+$/, '');
-      b.dataset.color = b.textContent;
-    });
-
-    const wrap = document.createElement('div');
-    wrap.dataset.vlQualRow = '1';
-    wrap.innerHTML = `
-      <div class="muted" style="margin-top:8px">نوع الجودة والسعر</div>
-      <div class="pill-row">${opts.map((o, i) => `<button type="button" class="pill ${i === 0 ? 'active' : ''}" data-qual="${o.label}" data-qprice="${o.price}">${o.label} — ${o.price} دج</button>`).join('')}</div>
-    `;
-    colorRow.after(wrap);
-
-    let chosen = opts[0];
-    const applyPriceToTotal = () => {
-      const totalEl = box.querySelector('#cTotal');
-      const qty = Math.max(1, Number(box.querySelector('#cQtyVal')?.textContent || 1));
-      const shipTxt = box.querySelector('#cShipInfo')?.textContent || '';
-      const ship = /مجاني/.test(shipTxt) ? 0 : (Number((shipTxt.match(/(\d[\d\s]*)\s*دج/) || [0, 0])[1].replace(/\s+/g, '')) || 0);
-      const sub = chosen.price * qty;
-      const finalShip = sub >= 6000 ? 0 : ship;
-      if (totalEl) totalEl.textContent = `المجموع: ${(sub + finalShip).toLocaleString('fr-DZ')} دج`;
-    };
-
-    wrap.querySelectorAll('[data-qual]').forEach(btn => btn.addEventListener('click', () => {
-      wrap.querySelectorAll('[data-qual]').forEach(x => x.classList.remove('active'));
-      btn.classList.add('active');
-      chosen = { label: btn.dataset.qual, price: Number(btn.dataset.qprice) };
-      applyPriceToTotal();
-    }));
-
-    box.querySelector('#cQtyMinus')?.addEventListener('click', () => setTimeout(applyPriceToTotal, 30));
-    box.querySelector('#cQtyPlus')?.addEventListener('click', () => setTimeout(applyPriceToTotal, 30));
-    box.querySelector('#cWilaya')?.addEventListener('change', () => setTimeout(applyPriceToTotal, 30));
-    box.querySelector('#cDom')?.addEventListener('click', () => setTimeout(applyPriceToTotal, 30));
-    box.querySelector('#cBur')?.addEventListener('click', () => setTimeout(applyPriceToTotal, 30));
-    applyPriceToTotal();
-
-    const submit = box.querySelector('#cSubmit');
-    if (submit && !submit.__vlQualBound) {
-      submit.__vlQualBound = true;
-      submit.addEventListener('click', () => {
-        const addr = box.querySelector('#cAddr');
-        if (addr && chosen && !addr.value.includes(chosen.label)) {
-          addr.dataset.vlPrev = addr.value;
-          addr.value = addr.value ? `${addr.value} (${chosen.label} - ${chosen.price} دج)` : `${chosen.label} - ${chosen.price} دج`;
-          setTimeout(() => { if (addr.dataset.vlPrev !== undefined) addr.value = addr.dataset.vlPrev; }, 1200);
-        }
-      }, true);
-    }
-  };
-
-  setInterval(() => { mountQualityBox(); mountQualityModal(); }, 500);
-})();
-</script>
-
-  const qPrice = parseNum(box.querySelector('[data-vl-qual-clean] .pill.active')?.dataset.qprice);
-    const qty = Math.max(1, parseNum(box.querySelector('#cQtyVal')?.textContent) || 1);
-    const wName = box.querySelector('#cWilaya')?.value;
-    const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
-    const isBur = box.querySelector('#cBur')?.classList.contains('active');
-    const baseShip = isBur ? (parseNum(w.bureau) || 400) : (parseNum(w.domicile) || 600);
-    const subtotal = (baseProdPrice + qPrice) * qty;
-    const ship = subtotal >= FREE_SHIP ? 0 : baseShip;
-
-    const shipEl = box.querySelector('#cShipInfo');
-    const totalEl = box.querySelector('#cTotal');
-    const nextShip = ship === 0 ? 'التوصيل: مجاني (0 دج)' : `التوصيل: ${ship.toLocaleString('fr-DZ')} دج`;
-    const nextTotal = `المجموع: ${(subtotal + ship).toLocaleString('fr-DZ')} دج`;
-    if (shipEl && shipEl.textContent !== nextShip) shipEl.textContent = nextShip;
-    if (totalEl && totalEl.textContent !== nextTotal) totalEl.textContent = nextTotal;
-  };
-
-  setInterval(() => { captureBeforePublish(); watchPublishMsg(); syncModalQualAndTotal(); }, 400);
-})();
-</script>
-<script>
-(() => {
-  const FREE_SHIP = 6000;
-  const num = v => Number(String(v || '').replace(/[^\d]/g, '') || 0);
-
-  const cleanCardText = () => {
-    document.querySelectorAll('#shopGrid .p-card .muted').forEach(el => {
-      const t = el.textContent || '';
-      if (t.includes('function') || t.includes('document.') || t.includes('const ')) {
-        el.textContent = t.split('function')[0].trim() || 'منتج';
-      }
-    });
-  };
-
-  const fixModalMath = () => {
-    const box = document.getElementById('editBox');
-    const totalEl = box?.querySelector('#cTotal');
-    if (!box || !totalEl) return;
-
-    const title = box.querySelector('#cTitle, h3')?.textContent || '';
-    const prod = (window.prodsCache || []).find(p => p.nom && title.includes(p.nom));
-    const unitPrice = num(prod?.prix) || 2500;
-
-    const qualBtn = box.querySelector('[data-vl-qual-clean] .pill.active, [data-vl-qual-fixed] .pill.active, [data-vl-qual-row] .pill.active');
-    const qualPrice = num(qualBtn?.dataset?.qprice || qualBtn?.textContent?.match(/(\d[\d\s]*)\s*دج/)?.[1]);
-
-    const qty = Math.max(1, num(box.querySelector('#cQtyVal')?.textContent) || 1);
-    const wName = box.querySelector('#cWilaya')?.value;
-    const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
-    const isBur = box.querySelector('#cBur')?.classList.contains('active');
-    const baseShip = isBur ? (num(w.bureau) || 400) : (num(w.domicile) || 600);
-
-    const subtotal = (unitPrice + qualPrice) * qty;
-    const ship = subtotal >= FREE_SHIP ? 0 : baseShip;
-    const total = subtotal + ship;
-
-    const shipEl = box.querySelector('#cShipInfo');
-    const nextShip = ship === 0 ? 'التوصيل: مجاني (0 دج)' : `التوصيل: ${ship.toLocaleString('fr-DZ')} دج`;
-    const nextTotal = `المجموع: ${total.toLocaleString('fr-DZ')} دج`;
-
-    if (shipEl && shipEl.textContent !== nextShip) shipEl.textContent = nextShip;
-    if (totalEl.textContent !== nextTotal) totalEl.textContent = nextTotal;
-  };
-
-  setInterval(() => {
-    cleanCardText();
-    fixModalMath();
-  }, 350);
-})();
-</script>
+</body>
+</html>
