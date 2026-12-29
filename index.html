@@ -950,4 +950,26 @@
   new MutationObserver(hideSocials).observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
+<script>
+(() => {
+  const LINKS = {
+    tt: 'https://www.tiktok.com/@boutique_fifi9',
+    ig: 'https://www.instagram.com/boutique_fifi9',
+    fb: 'https://www.facebook.com/share/1C8kbB2VKR'
+  };
+  const fixAllSocials = () => {
+    document.querySelectorAll('#vlSocialIcons a, [data-vl-socials] a, a[href*="tiktok"], a[href*="instagram"], a[href*="facebook"]').forEach(a => {
+      const key = /tiktok/i.test(a.getAttribute('aria-label') || a.href || '') ? 'tt'
+        : /instagram/i.test(a.getAttribute('aria-label') || a.href || '') ? 'ig'
+        : /facebook/i.test(a.getAttribute('aria-label') || a.href || '') ? 'fb' : '';
+      if (!key) return;
+      a.href = LINKS[key];
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    });
+  };
+  fixAllSocials();
+  new MutationObserver(fixAllSocials).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
 
