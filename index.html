@@ -1685,3 +1685,56 @@
   </script>
 </body>
 </html>
+<script>
+(() => {
+  const LOGO_URL = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
+  const THRESHOLD = 6000;
+
+  const st = document.createElement('style');
+  st.id = 'vlFinalPatch';
+  st.textContent = `
+    #shopScreen::before{display:none!important;content:none!important}
+    body,body:not(.light-mode),#shopScreen{background-color:#090b10!important;background-image:none!important}
+    #vlSplash{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#090b10;transition:opacity .4s ease,visibility .4s ease}
+    #vlSplash img{width:150px;height:150px;border-radius:28px;object-fit:cover;border:1px solid rgba(212,175,55,.45)}
+  `;
+  (document.head || document.documentElement).appendChild(st);
+
+  if (!document.getElementById('vlSplash') && document.body) {
+    const splash = document.createElement('div');
+    splash.id = 'vlSplash';
+    splash.innerHTML = `<img src="${LOGO_URL}" alt="BOUTIQUE FIFI">`;
+    document.body.appendChild(splash);
+    const hide = () => { splash.style.opacity = '0'; splash.style.visibility = 'hidden'; setTimeout(() => splash.remove(), 450); };
+    window.addEventListener('load', () => setTimeout(hide, 700), { once: true });
+    setTimeout(hide, 2200);
+  }
+
+  const num = t => Number((String(t || '').replace(/\s+/g, '').match(/(\d{3,6})/) || [0])[1]) || 0;
+  const sync = () => {
+    const m = document.querySelector('[role="dialog"], .modal, .order-modal');
+    if (!m) return;
+    const totalEl = Array.from(m.querySelectorAll('*')).find(el => el.children.length === 0 && /المجموع\s*[:：]?\s*\d+/.test(el.textContent || ''));
+    if (!totalEl) return;
+    const w = m.querySelector('#cWilaya, select[id*="wilaya" i]')?.value || '';
+    const bur = !!m.querySelector('#cBur.active, [data-mode="bureau"].active');
+    const qEl = m.querySelector('#cQtyVal, #vlQtyVal');
+    const q = Math.max(1, Number(qEl?.textContent || m.dataset.vlQty || 1) || 1);
+    const sig = `${m.querySelector('h3')?.textContent || ''}|${w}|${bur ? 'b' : 'd'}`;
+    if (m.dataset.vlSig !== sig) {
+      m.dataset.vlSig = sig;
+      const prevQ = Number(m.dataset.vlPrevQ || 1) || 1;
+      const cur = num(totalEl.textContent);
+      m.dataset.vlUnit = String(cur > 0 ? Math.round(cur / prevQ) : num(m.querySelector('h3')?.textContent));
+    }
+    const unit = Number(m.dataset.vlUnit || 0);
+    if (!unit) return;
+    m.dataset.vlPrevQ = String(q);
+    m.dataset.vlQty = String(q);
+    const sum = unit * q;
+    const next = `المجموع: ${sum.toLocaleString('fr-DZ')} دج${sum >= THRESHOLD ? ' — توصيل مجاني (0 دج)' : ''}`;
+    if (totalEl.textContent !== next) totalEl.textContent = next;
+  };
+  setInterval(sync, 900);
+})();
+</script>
