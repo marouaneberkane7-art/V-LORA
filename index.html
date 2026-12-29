@@ -647,36 +647,64 @@
 </script>
 <script>
 (() => {
-  const mountQualityAdmin = () => {
+  const mountQualityBox = () => {
     const colorInp = document.getElementById('pCouleur');
-    if (!colorInp || document.getElementById('pQuality')) return;
-    const qInp = document.createElement('input');
-    qInp.id = 'pQuality';
-    qInp.placeholder = 'نوع الجودة (مثال: بلاستيك,زجاج)';
-    colorInp.after(qInp);
+    if (!colorInp || document.getElementById('vlQualityBox')) return;
+    document.getElementById('pQuality')?.remove();
 
-    if (typeof window.addProduct === 'function' && !window.addProduct.__vlQualHook) {
+    const box = document.createElement('div');
+    box.id = 'vlQualityBox';
+    box.style.cssText = 'grid-column:1/-1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px';
+    box.innerHTML = `
+      <div class="muted" style="color:var(--gold);font-weight:700">أنواع الجودة وأسعارها (دج)</div>
+      <div id="vlQualRows" style="display:flex;flex-direction:column;gap:8px"></div>
+      <button type="button" class="hdr-btn" id="vlAddQualRow" style="align-self:flex-start">+ إضافة جودة</button>
+    `;
+    colorInp.after(box);
+
+    const addRow = (name = '', price = '') => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:grid;grid-template-columns:1fr 120px auto;gap:8px;align-items:center';
+      row.innerHTML = `
+        <input class="q-name" placeholder="مثال: قطن أو بلاستيك" value="${name}" />
+        <input class="q-price" type="number" placeholder="السعر (دج)" value="${price}" />
+        <button type="button" class="mini q-del" style="background:#dc2626">×</button>
+      `;
+      row.querySelector('.q-del').onclick = () => row.remove();
+      document.getElementById('vlQualRows').appendChild(row);
+    };
+
+    addRow('قطن', '500');
+    addRow('بلاستيك', '300');
+    document.getElementById('vlAddQualRow').onclick = () => addRow('', '');
+
+    const collectQuals = () => Array.from(document.querySelectorAll('#vlQualRows > div'))
+      .map(r => {
+        const n = r.querySelector('.q-name')?.value.trim();
+        const p = Number(r.querySelector('.q-price')?.value || 0);
+        return n && p > 0 ? `${n}:${p}` : '';
+      }).filter(Boolean).join(',');
+
+    if (typeof window.addProduct === 'function' && !window.addProduct.__vlQualRowsHook) {
       const origAdd = window.addProduct;
       window.addProduct = async function (...args) {
-        const q = (document.getElementById('pQuality')?.value || '').trim();
+        const spec = collectQuals();
         const prevC = colorInp.value;
-        if (q) colorInp.dataset.vlQual = q;
         await origAdd.apply(this, args);
-        if (q && window.sb) {
+        if (spec && window.sb) {
           const nom = (document.getElementById('pNom')?.value || '').trim() || colorInp.dataset.vlLastNom;
           if (nom) {
             const { data } = await window.sb.from('produits').select('id,couleur').eq('nom', nom).order('id', { ascending: false }).limit(1);
             const row = data?.[0];
             if (row && !String(row.couleur || '').includes('QUAL:')) {
               const base = String(row.couleur || prevC || '').trim();
-              await window.sb.from('produits').update({ couleur: `${base}|QUAL:${q}` }).eq('id', row.id);
+              await window.sb.from('produits').update({ couleur: `${base}|QUAL:${spec}` }).eq('id', row.id);
             }
           }
         }
         colorInp.dataset.vlLastNom = (document.getElementById('pNom')?.value || '').trim();
-        if (/تم نشر/i.test(document.getElementById('addMsg')?.textContent || '')) qInp.value = '';
       };
-      window.addProduct.__vlQualHook = true;
+      window.addProduct.__vlQualRowsHook = true;
     }
   };
 
@@ -685,12 +713,14 @@
     const colorBtn = box?.querySelector('[data-color]');
     if (!box || !colorBtn || box.querySelector('[data-vl-qual-row]')) return;
 
-    const title = (box.querySelector('#cTitle, h3')?.textContent || '');
+    const title = box.querySelector('#cTitle, h3')?.textContent || '';
     const prod = (window.prodsCache || []).find(p => p.nom && title.includes(p.nom));
-    const rawColor = String(prod?.couleur || '');
-    const match = rawColor.match(/\|QUAL:(.+)$/);
-    const quals = (match ? match[1] : 'بلاستيك,أسود').split(',').map(s => s.trim()).filter(Boolean);
-    if (!quals.length) return;
+    const m = String(prod?.couleur || '').match(/\|QUAL:(.+)$/);
+    const opts = (m ? m[1] : 'قطن:500,بلاستيك:300').split(',').map(x => {
+      const [label, price] = x.split(':').map(s => s.trim());
+      return label && Number(price) > 0 ? { label, price: Number(price) } : null;
+    }).filter(Boolean);
+    if (!opts.length) return;
 
     const colorRow = colorBtn.parentElement;
     colorRow.querySelectorAll('[data-color]').forEach(b => {
@@ -701,34 +731,50 @@
     const wrap = document.createElement('div');
     wrap.dataset.vlQualRow = '1';
     wrap.innerHTML = `
-      <div class="muted" style="margin-top:8px">نوع الجودة</div>
-      <div class="pill-row">${quals.map((q, i) => `<button type="button" class="pill ${i === 0 ? 'active' : ''}" data-qual="${q}">${q}</button>`).join('')}</div>
+      <div class="muted" style="margin-top:8px">نوع الجودة والسعر</div>
+      <div class="pill-row">${opts.map((o, i) => `<button type="button" class="pill ${i === 0 ? 'active' : ''}" data-qual="${o.label}" data-qprice="${o.price}">${o.label} — ${o.price} دج</button>`).join('')}</div>
     `;
     colorRow.after(wrap);
 
-    let selQual = quals[0];
+    let chosen = opts[0];
+    const applyPriceToTotal = () => {
+      const totalEl = box.querySelector('#cTotal');
+      const qty = Math.max(1, Number(box.querySelector('#cQtyVal')?.textContent || 1));
+      const shipTxt = box.querySelector('#cShipInfo')?.textContent || '';
+      const ship = /مجاني/.test(shipTxt) ? 0 : (Number((shipTxt.match(/(\d[\d\s]*)\s*دج/) || [0, 0])[1].replace(/\s+/g, '')) || 0);
+      const sub = chosen.price * qty;
+      const finalShip = sub >= 6000 ? 0 : ship;
+      if (totalEl) totalEl.textContent = `المجموع: ${(sub + finalShip).toLocaleString('fr-DZ')} دج`;
+    };
+
     wrap.querySelectorAll('[data-qual]').forEach(btn => btn.addEventListener('click', () => {
       wrap.querySelectorAll('[data-qual]').forEach(x => x.classList.remove('active'));
       btn.classList.add('active');
-      selQual = btn.dataset.qual;
+      chosen = { label: btn.dataset.qual, price: Number(btn.dataset.qprice) };
+      applyPriceToTotal();
     }));
+
+    box.querySelector('#cQtyMinus')?.addEventListener('click', () => setTimeout(applyPriceToTotal, 30));
+    box.querySelector('#cQtyPlus')?.addEventListener('click', () => setTimeout(applyPriceToTotal, 30));
+    box.querySelector('#cWilaya')?.addEventListener('change', () => setTimeout(applyPriceToTotal, 30));
+    box.querySelector('#cDom')?.addEventListener('click', () => setTimeout(applyPriceToTotal, 30));
+    box.querySelector('#cBur')?.addEventListener('click', () => setTimeout(applyPriceToTotal, 30));
+    applyPriceToTotal();
 
     const submit = box.querySelector('#cSubmit');
     if (submit && !submit.__vlQualBound) {
       submit.__vlQualBound = true;
       submit.addEventListener('click', () => {
-        const activeColor = box.querySelector('[data-color].active')?.dataset.color || '';
         const addr = box.querySelector('#cAddr');
-        if (addr && selQual && !addr.value.includes(selQual)) {
+        if (addr && chosen && !addr.value.includes(chosen.label)) {
           addr.dataset.vlPrev = addr.value;
-          addr.value = addr.value ? `${addr.value} (${activeColor} - ${selQual})` : `${activeColor} - ${selQual}`;
+          addr.value = addr.value ? `${addr.value} (${chosen.label} - ${chosen.price} دج)` : `${chosen.label} - ${chosen.price} دج`;
           setTimeout(() => { if (addr.dataset.vlPrev !== undefined) addr.value = addr.dataset.vlPrev; }, 1200);
         }
       }, true);
     }
   };
 
-  setInterval(() => { mountQualityAdmin(); mountQualityModal(); }, 500);
+  setInterval(() => { mountQualityBox(); mountQualityModal(); }, 500);
 })();
 </script>
-
