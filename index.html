@@ -667,3 +667,61 @@
   </script>
 </body>
 </html>
+<script>
+(() => {
+  const buildBox = (id, title, addLabel, defaults, placeholder) => {
+    if (document.getElementById(id)) return document.getElementById(id);
+    const box = document.createElement('div');
+    box.id = id;
+    box.style.cssText = 'grid-column:1/-1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px';
+    box.innerHTML = `
+      <div class="muted" style="color:var(--gold);font-weight:700">${title}</div>
+      <div class="rows" style="display:flex;flex-direction:column;gap:8px"></div>
+      <button type="button" class="hdr-btn add-btn" style="align-self:flex-start">${addLabel}</button>
+    `;
+    const rowsEl = box.querySelector('.rows');
+    const addRow = (val = '') => {
+      const r = document.createElement('div');
+      r.style.cssText = 'display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center';
+      r.innerHTML = `<input class="v-item" placeholder="${placeholder}" value="${val}" /><button type="button" class="mini q-del" style="background:#dc2626">×</button>`;
+      r.querySelector('.q-del').onclick = () => r.remove();
+      rowsEl.appendChild(r);
+    };
+    defaults.forEach(d => addRow(d));
+    box.querySelector('.add-btn').onclick = () => addRow('');
+    return box;
+  };
+
+  const mountSizesAndColors = () => {
+    const tInp = document.getElementById('pTaille');
+    const cInp = document.getElementById('pCouleur');
+    if (!tInp || !cInp) return;
+
+    if (!document.getElementById('vlSizeBox')) {
+      const initSizes = (tInp.value || 'S,M,L,XL').split(',').map(s => s.trim()).filter(Boolean);
+      const sizeBox = buildBox('vlSizeBox', 'المقاسات', '+ إضافة مقاس', initSizes, 'مثال: S أو M أو L');
+      tInp.style.display = 'none';
+      tInp.after(sizeBox);
+    }
+    if (!document.getElementById('vlColorBox')) {
+      const initColors = (cInp.value || 'أسود,أبيض').split(',').map(s => s.trim()).filter(Boolean);
+      const colorBox = buildBox('vlColorBox', 'الألوان', '+ إضافة لون', initColors, 'مثال: أسود أو أبيض');
+      cInp.style.display = 'none';
+      cInp.after(colorBox);
+    }
+
+    const btn = Array.from(document.querySelectorAll('#tabAdd button')).find(b => /نشر المنتج/.test(b.textContent || ''));
+    if (btn && !btn.__vlSCBound) {
+      btn.__vlSCBound = true;
+      btn.addEventListener('click', () => {
+        const sizes = Array.from(document.querySelectorAll('#vlSizeBox .v-item')).map(i => i.value.trim()).filter(Boolean).join(',');
+        const colors = Array.from(document.querySelectorAll('#vlColorBox .v-item')).map(i => i.value.trim()).filter(Boolean).join(',');
+        if (sizes && !String(tInp.value || '').startsWith('PERF_OPT:')) tInp.value = sizes;
+        if (colors) cInp.value = colors;
+      }, true);
+    }
+  };
+
+  setInterval(mountSizesAndColors, 500);
+})();
+</script>
