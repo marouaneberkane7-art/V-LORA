@@ -778,10 +778,8 @@
   setInterval(() => { mountQualityBox(); mountQualityModal(); }, 500);
 })();
 </script>
-<m>
-((
 
-    const qPrice = parseNum(box.querySelector('[data-vl-qual-clean] .pill.active')?.dataset.qprice);
+  const qPrice = parseNum(box.querySelector('[data-vl-qual-clean] .pill.active')?.dataset.qprice);
     const qty = Math.max(1, parseNum(box.querySelector('#cQtyVal')?.textContent) || 1);
     const wName = box.querySelector('#cWilaya')?.value;
     const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
