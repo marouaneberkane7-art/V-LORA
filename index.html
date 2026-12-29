@@ -967,28 +967,22 @@
       ].filter(Boolean);
 
       const shop = document.getElementById('shopScreen');
-      if (shop && !shop.classList.contains('hidden')) {
+      const header = shop?.querySelector('header');
+      if (shop && !shop.classList.contains('hidden') && header) {
         let bar = document.getElementById('vlShopSocials');
         if (!bar) {
           bar = document.createElement('div');
           bar.id = 'vlShopSocials';
-          bar.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:14px 12px 96px';
-          shop.appendChild(bar);
+          bar.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:8px 12px';
+          header.after(bar);
         }
-        bar.innerHTML = items.map(x =>
-          `<a href="${x.href}" target="_blank" rel="noopener" style="padding:8px 14px;border-radius:10px;background:${x.bg};color:#fff;text-decoration:none;font-weight:700;font-size:13px">${x.label}</a>`
-        ).join('');
-      }
-
-      const box = document.getElementById('editBox');
-      if (box && box.querySelector('#cSubmit') && !box.querySelector('[data-vl-socials]')) {
-        const s = document.createElement('div');
-        s.dataset.vlSocials = '1';
-        s.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px';
-        s.innerHTML = items.map(x =>
-          `<a href="${x.href}" target="_blank" rel="noopener" class="hdr-btn">${x.label}</a>`
-        ).join('');
-        box.appendChild(s);
+        const sig = items.map(x => x.href).join('|');
+        if (bar.dataset.sig !== sig) {
+          bar.dataset.sig = sig;
+          bar.innerHTML = items.map(x =>
+            `<a href="${x.href}" target="_blank" rel="noopener" style="padding:6px 12px;border-radius:999px;background:${x.bg};color:#fff;text-decoration:none;font-weight:700;font-size:12px">${x.label}</a>`
+          ).join('');
+        }
       }
     };
     setInterval(renderLinks, 600);
