@@ -727,6 +727,7 @@
 </script>
 <script>
 (() => {
+  const getSB = () => window.sb;
   const MAP = {
     'أسود':'#111827','اسود':'#111827','noir':'#111827','black':'#111827',
     'أبيض':'#f8fafc','ابيض':'#f8fafc','blanc':'#f8fafc','white':'#f8fafc',
@@ -738,49 +739,77 @@
     'وردي':'#ec4899','rose':'#ec4899','pink':'#ec4899',
     'بني':'#78350f','marron':'#78350f','brown':'#78350f'
   };
+  const guessHex = n => MAP[String(n || '').trim().toLowerCase()] || '#7c3aed';
 
-  const paintColors = () => {
-    const box = document.getElementById('editBox');
-    if (!box) return;
-    const btns = Array.from(box.querySelectorAll('[data-color]'));
-    if (!btns.length) return;
-    const row = btns[0].parentElement;
-    if (!row || row.dataset.vlDotsDone) return;
-    row.dataset.vlDotsDone = '1';
+  const upgradeColors = () => {
+    const cInp = document.getElementById('pCouleur');
+    const oldBox = document.getElementById('vlColorBox');
+    if (!cInp || !oldBox || oldBox.dataset.vlUpgraded) return;
+    oldBox.dataset.vlUpgraded = '1';
 
-    const title = box.querySelector('#cTitle, h3')?.textContent || '';
-    const prod = (window.prodsCache || []).find(p => p.nom && title.includes(p.nom));
-    const raw = String(prod?.couleur || '').split('|QUAL:')[0];
+    const rowsEl = oldBox.querySelector('.rows');
+    const addBtn = oldBox.querySelector('.add-btn');
+    if (!rowsEl || !addBtn) return;
 
-    let entries = [];
-    if (raw.startsWith('CLR_OPT:')) {
-      entries = raw.slice(8).split(',').map(part => {
-        const [name, hex, encImg] = part.split('~');
-        return { name: (name || '').trim(), hex: (hex || '#7c3aed').trim(), img: decodeURIComponent(encImg || '') };
-      }).filter(x => x.name);
-    } else {
-      entries = btns.map(b => {
-        const name = (b.dataset.color || b.textContent || '').trim();
-        return { name, hex: MAP[name.toLowerCase()] || '#7c3aed', img: '' };
-      }).filter(x => x.name);
+    const addColorRow = (name = '', hex = '#7c3aed', img = '') => {
+      const r = document.createElement('div');
+      r.style.cssText = 'display:grid;grid-template-columns:44px 1fr 44px auto;gap:8px;align-items:center';
+      r.innerHTML = `
+        <input type="color" class="c-hex" value="${hex}" style="padding:2px;height:40px;cursor:pointer" />
+        <input type="text" class="v-item c-name" placeholder="مثال: أحمر" value="${name}" />
+        <label class="hdr-btn c-img-lbl" style="width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:10px;overflow:hidden;cursor:pointer" title="صورة اللون">
+          ${img ? `<img src="${img}" style="width:100%;height:100%;object-fit:cover">` : '🖼'}
+          <input type="file" accept="image/*" class="c-img-file" style="display:none" />
+        </label>
+        <button type="button" class="mini q-del" style="background:#dc2626">×</button>
+      `;
+      r.dataset.imgUrl = img;
+      const fInp = r.querySelector('.c-img-file');
+      fInp.onchange = async () => {
+        const f = fInp.files?.[0];
+        if (!f) return;
+        const sb = getSB();
+        if (sb) {
+          const path = `colors/${Date.now()}-${f.name.replace(/\s+/g,'_')}`;
+          const { error } = await sb.storage.from('produits').upload(path, f);
+          if (!error) {
+            const url = sb.storage.from('produits').getPublicUrl(path).data.publicUrl;
+            r.dataset.imgUrl = url;
+            r.querySelector('.c-img-lbl').innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover">`;
+            return;
+          }
+        }
+        const url = URL.createObjectURL(f);
+        r.dataset.imgUrl = url;
+        r.querySelector('.c-img-lbl').innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover">`;
+      };
+      r.querySelector('.q-del').onclick = () => r.remove();
+      rowsEl.appendChild(r);
+    };
+
+    const existing = Array.from(rowsEl.querySelectorAll('.v-item')).map(i => i.value.trim()).filter(Boolean);
+    rowsEl.innerHTML = '';
+    (existing.length ? existing : ['أسود','أبيض']).forEach(n => addColorRow(n, guessHex(n), ''));
+    addBtn.onclick = () => addColorRow('', '#7c3aed', '');
+
+    const pubBtn = Array.from(document.querySelectorAll('#tabAdd button')).find(b => /نشر المنتج/.test(b.textContent || ''));
+    if (pubBtn && !pubBtn.__vlColorOptBound) {
+      pubBtn.__vlColorOptBound = true;
+      pubBtn.addEventListener('click', () => {
+        const items = Array.from(rowsEl.children).map(r => {
+          const name = (r.querySelector('.c-name')?.value || '').trim();
+          const hex = (r.querySelector('.c-hex')?.value || '#7c3aed').trim();
+          const img = (r.dataset.imgUrl || '').trim();
+          return name ? `${name}~${hex}~${encodeURIComponent(img)}` : '';
+        }).filter(Boolean);
+        if (items.length) {
+          const qualPart = String(cInp.value || '').match(/\|QUAL:.+$/)?.[0] || '';
+          cInp.value = `CLR_OPT:${items.join(',')}${qualPart}`;
+        }
+      }, true);
     }
-    if (!entries.length) return;
-
-    row.innerHTML = entries.map((e, i) => `
-      <button type="button" class="pill ${i===0?'active':''}" data-color="${e.name}" data-img="${e.img}" style="display:inline-flex;align-items:center;gap:7px">
-        <span style="width:14px;height:14px;border-radius:999px;background:${e.hex};border:1px solid rgba(255,255,255,.45);display:inline-block;flex-shrink:0"></span>
-        <span>${e.name}</span>
-      </button>
-    `).join('');
-
-    row.querySelectorAll('[data-color]').forEach(b => b.addEventListener('click', () => {
-      row.querySelectorAll('[data-color]').forEach(x => x.classList.remove('active'));
-      b.classList.add('active');
-      const img = box.querySelector('#cMainImg');
-      if (b.dataset.img && img) img.src = b.dataset.img;
-    }));
   };
 
-  setInterval(paintColors, 350);
+  setInterval(upgradeColors, 500);
 })();
 </script>
