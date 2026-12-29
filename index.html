@@ -1497,40 +1497,6 @@
 })();
 </script>
 <script>
-(() => {
-  const BG_URL = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
-  if (document.getElementById('vlBgLayer')) return;
-
-  const layer = document.createElement('div');
-  layer.id = 'vlBgLayer';
-  layer.setAttribute('aria-hidden', 'true');
-  layer.style.cssText = `
-    position:fixed;inset:0;z-index:0;pointer-events:none;
-    background:#090a0f url("${BG_URL}") center/cover no-repeat;
-    filter:brightness(.36) contrast(1.06);
-  `;
-  document.body.prepend(layer);
-
-  const style = document.createElement('style');
-  style.id = 'vlBgLayerCss';
-  style.textContent = `
-    body > *:not(#vlBgLayer):not(#vlSplash) { position:relative; z-index:1; }
-    body:not(.light-mode), body:not(.light-mode) main, body:not(.light-mode) #app {
-      background: transparent !important;
-    }
-    body:not(.light-mode) .card,
-    body:not(.light-mode) .product,
-    body:not(.light-mode) [class*="product-card"] {
-      background: rgba(15, 16, 24, 0.88) !important;
-      border: 1px solid rgba(212, 175, 55, 0.24) !important;
-      border-radius: 16px !important;
-      box-shadow: 0 16px 34px -12px rgba(0, 0, 0, 0.88) !important;
-    }
-  `;
-  document.head.appendChild(style);
-})();
-</script>
-<script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
@@ -1550,6 +1516,26 @@ if ('serviceWorker' in navigator) {
     host.appendChild(a);
   };
   setInterval(mountApkBtn, 1000);
+})();
+</script>
+<script>
+(() => {
+  const BG_URL = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/bg-bf.jpg';
+  const applyNewBg = () => {
+    let layer = document.getElementById('vlBgLayer');
+    if (!layer && document.body) {
+      layer = document.createElement('div');
+      layer.id = 'vlBgLayer';
+      layer.style.cssText = 'position:fixed;inset:0;z-index:0;pointer-events:none';
+      document.body.prepend(layer);
+    }
+    if (layer) {
+      layer.style.background = `#161215 url("${BG_URL}") center/cover no-repeat`;
+      layer.style.filter = 'brightness(.45) contrast(1.04)';
+    }
+  };
+  applyNewBg();
+  new MutationObserver(applyNewBg).observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
 
