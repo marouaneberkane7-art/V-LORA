@@ -936,4 +936,18 @@
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
   }
   </script>
+<script>
+(() => {
+  const hideSocials = () => {
+    document.querySelectorAll('#vlSocialIcons, [data-vl-socials]').forEach(el => el.remove());
+    document.querySelectorAll('a[href*="tiktok.com"], a[href*="instagram.com"], a[href*="facebook.com"], a[aria-label="TikTok"], a[aria-label="Instagram"], a[aria-label="Facebook"]').forEach(a => {
+      const box = a.closest('div') || a;
+      if (box.id === 'vlSocialIcons' || box.dataset?.vlSocials) box.remove();
+      else a.remove();
+    });
+  };
+  hideSocials();
+  new MutationObserver(hideSocials).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
 
