@@ -242,8 +242,6 @@
       ]);
       prodsCache = prods || [];
       wilayasCache = wils || [];
-      window.prodsCache = prodsCache;
-      window.wilayasCache = wilayasCache;
       renderShopGrid();
     }
 
@@ -275,7 +273,6 @@
       let selSize = sizes[0] || '', selColor = colors[0] || '', mode = 'domicile', qty = 1;
 
       const box = document.getElementById('editBox');
-      box.dataset.vlModalKey = `${p.id}_${Date.now()}`;
       box.innerHTML = `
         <h3 style="margin:0 0 6px">${p.nom} — ${fmt(p.prix)}</h3>
         ${p.description ? `<div class="muted" style="margin-bottom:8px">${p.description}</div>` : ''}
@@ -285,14 +282,6 @@
         <div class="pill-row">${sizes.map((s,i)=>`<button type="button" class="pill ${i===0?'active':''}" onclick="pickC(this,'s','${s}')">${s}</button>`).join('')}</div>
         <div class="muted" style="margin-top:8px">اللون</div>
         <div class="pill-row">${colors.map((c,i)=>`<button type="button" class="pill ${i===0?'active':''}" onclick="pickC(this,'c','${c}')">${c}</button>`).join('')}</div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 12px;border-radius:12px;background:#151621;border:1px solid rgba(255,255,255,.14)">
-          <span style="font-size:13px;font-weight:700">الكمية</span>
-          <div style="display:flex;align-items:center;gap:10px">
-            <button type="button" id="cQtyMinus" style="width:32px;height:32px;border-radius:8px;border:0;background:#2b2e42;color:#fff;font-weight:800;cursor:pointer">-</button>
-            <span id="cQtyVal" style="min-width:24px;text-align:center;font-weight:800">1</span>
-            <button type="button" id="cQtyPlus" style="width:32px;height:32px;border-radius:8px;border:0;background:#7c3aed;color:#fff;font-weight:800;cursor:pointer">+</button>
-          </div>
-        </div>
         <input id="cNom" placeholder="الاسم واللقب" style="margin-top:10px" />
         <input id="cTel" placeholder="رقم الهاتف" style="margin-top:8px" />
         <div class="grid-in">
@@ -300,29 +289,22 @@
           <input id="cAddr" placeholder="البلدية / العنوان" />
         </div>
         <div class="grid-in">
-          <button type="button" class="pill active" id="cDom" onclick="pickM('domicile')">🏠 منزل</button>
-          <button type="button" class="pill" id="cBur" onclick="pickM('bureau')">🏢 مكتب</button>
+          <button type="button" class="pill active" id="cDom" onclick="pickM('domicile')">Domicile</button>
+          <button type="button" class="pill" id="cBur" onclick="pickM('bureau')">Point de retrait</button>
         </div>
         <div id="cTotal" class="price" style="margin-top:10px"></div>
         <button class="btn" id="cSubmit">تأكيد الطلب</button>
         <button class="btn" style="background:#334155" onclick="closeEdit()">إغلاق</button>
       `;
 
-      let unitPrice = Number(p.prix || 0);
       window.pickC = (el, k, v) => { el.parentElement.querySelectorAll('.pill').forEach(b=>b.classList.remove('active')); el.classList.add('active'); if(k==='s')selSize=v;else selColor=v; };
       const updTotal = () => {
         const w = wilayasCache.find(x => x.wilaya === document.getElementById('cWilaya').value) || { domicile:600, bureau:400 };
         const ship = mode === 'bureau' ? Number(w.bureau||400) : Number(w.domicile||600);
-        const subtotal = unitPrice * qty;
-        const freeShip = subtotal >= 6000;
-        const total = subtotal + (freeShip ? 0 : ship);
-        document.getElementById('cQtyVal').textContent = String(qty);
-        document.getElementById('cTotal').textContent = 'المجموع: ' + fmt(total) + (freeShip ? ' — توصيل مجاني (0 دج)' : ` (توصيل ${fmt(ship)})`);
+        document.getElementById('cTotal').textContent = 'المجموع: ' + fmt(Number(p.prix||0)*qty + ship);
       };
       window.pickM = m => { mode=m; document.getElementById('cDom').classList.toggle('active',m==='domicile'); document.getElementById('cBur').classList.toggle('active',m==='bureau'); updTotal(); };
       document.getElementById('cWilaya').onchange = updTotal;
-      document.getElementById('cQtyMinus').onclick = () => { if (qty > 1) { qty--; updTotal(); } };
-      document.getElementById('cQtyPlus').onclick = () => { qty++; updTotal(); };
       updTotal();
 
       document.getElementById('cSubmit').onclick = async () => {
@@ -396,7 +378,6 @@
         sb.from('livraison').select('*').order('wilaya')
       ]);
       prodsCache = prods || []; wilayasCache = wils || []; const listO = orders || [];
-      window.prodsCache = prodsCache; window.wilayasCache = wilayasCache;
       const cnt = st => listO.filter(o => o.statut === st).length;
       const sales = listO.filter(o => o.statut !== 'annulee').reduce((a,b) => a + Number(b.total||0), 0);
       const card = (t,v) => `<div class="stat"><span class="muted">${t}</span><b>${v}</b></div>`;
@@ -424,32 +405,373 @@
     const { data: sess } = await sb.auth.getSession();
     if (sess?.session) showApp(); else openShop();
   </script>
-
   <script>
   (() => {
-    const LOGO_URL = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
-    const APK_URL = 'https://github.com/marouaneberkane7-art/V-LORA/releases/download/V1.0.0/app-release.apk';
-    const DEFAULTS = {
-      name: 'VÉLORA',
-      desc: 'مرحبا بكم في VÉLORA — عطور وملابس',
-      phone: '0666521318',
-      ig: 'https://www.instagram.com/boutique_fifi9',
-      fb: 'https://www.facebook.com/share/1C8kbB2VKR',
-      tt: 'https://www.tiktok.com/@boutique_fifi9',
-      tg: ''
+    const i18n = {
+      ar: {
+        add: 'إضافة', prods: 'المنتجات', orders: 'الطلبيات', counters: 'العدادات / الإعدادات',
+        addTitle: 'إضافة منتج', prodsTitle: 'المنتجات', ordersTitle: 'الطلبيات',
+        countersTitle: 'العدادات', settingsTitle: 'الإعدادات', save: 'حفظ الإعدادات', saved: 'تم حفظ الإعدادات',
+        refresh: 'تحديث', logout: 'خروج', client: 'الزبون', publish: 'نشر المنتج'
+      },
+      en: {
+        add: 'Add', prods: 'Products', orders: 'Orders', counters: 'Counters / Settings',
+        addTitle: 'Add Product', prodsTitle: 'Products', ordersTitle: 'Orders',
+        countersTitle: 'Counters', settingsTitle: 'Settings', save: 'Save Settings', saved: 'Settings saved',
+        refresh: 'Refresh', logout: 'Logout', client: 'Store', publish: 'Publish Product'
+      },
+      fr: {
+        add: 'Ajouter', prods: 'Produits', orders: 'Commandes', counters: 'Compteurs / Paramètres',
+        addTitle: 'Ajouter un produit', prodsTitle: 'Produits', ordersTitle: 'Commandes',
+        countersTitle: 'Compteurs', settingsTitle: 'Paramètres', save: 'Enregistrer', saved: 'Paramètres enregistrés',
+        refresh: 'Actualiser', logout: 'Déconnexion', client: 'Boutique', publish: 'Publier'
+      }
     };
 
-    const style = document.createElement('style');
-    style.textContent = `
+    const applyLangTexts = (lang) => {
+      const t = i18n[lang] || i18n.ar;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setText('bAdd', t.add);
+      setText('bProds', t.prods);
+      setText('bOrders', t.orders);
+      setText('bCounters', t.counters);
+      const hAdd = document.querySelector('#tabAdd h2'); if (hAdd) hAdd.textContent = t.addTitle;
+      const hProds = document.querySelector('#tabProds h2'); if (hProds) hProds.textContent = t.prodsTitle;
+      const hOrders = document.querySelector('#tabOrders h2'); if (hOrders) hOrders.textContent = t.ordersTitle;
+      const hCnt = document.querySelector('#tabCounters h2'); if (hCnt) hCnt.textContent = t.countersTitle;
+      const hSet = document.querySelector('#tabSettings h2'); if (hSet) hSet.textContent = t.settingsTitle;
+      const saveBtn = document.querySelector('#tabSettings .btn'); if (saveBtn) saveBtn.textContent = t.save;
+      const pubBtn = document.querySelector('#tabAdd .btn'); if (pubBtn) pubBtn.textContent = t.publish;
+      document.querySelectorAll('#appScreen header .hdr-btn').forEach((btn, idx) => {
+        if (idx === 0) btn.textContent = t.client;
+        if (idx === 1) btn.textContent = t.refresh;
+        if (idx === 2) btn.textContent = t.logout;
+      });
+    };
+
+    const hook = () => {
+      const sel = document.getElementById('setLang');
+      if (!sel || sel.__vlLangHooked) return;
+      sel.__vlLangHooked = true;
+      const cur = localStorage.getItem('vl_lang') || 'ar';
+      sel.value = cur;
+      applyLangTexts(cur);
+
+      const prevSave = window.saveSettings;
+      window.saveSettings = () => {
+        if (typeof prevSave === 'function') prevSave();
+        applyLangTexts(sel.value);
+        const msg = document.getElementById('setMsg');
+        if (msg) msg.textContent = (i18n[sel.value] || i18n.ar).saved;
+      };
+    };
+
+    setInterval(hook, 600);
+  })();
+  </script>
+  <script>
+  (() => {
+    const getSB = () => window.sb || (typeof sb !== 'undefined' ? sb : null);
+
+    const ensurePerfumeSizesInput = () => {
+      const grid = document.querySelector('#tabAdd .grid-in');
+      const typeSel = document.getElementById('pType');
+      if (!grid || !typeSel || document.getElementById('pPerfumePrices')) return;
+
+      const inp = document.createElement('input');
+      inp.id = 'pPerfumePrices';
+      inp.placeholder = 'أحجام وأسعار العطر (مثال: 15ml:300,30ml:550)';
+      inp.style.display = typeSel.value === 'parfum' ? '' : 'none';
+      grid.appendChild(inp);
+
+      typeSel.addEventListener('change', () => {
+        inp.style.display = typeSel.value === 'parfum' ? '' : 'none';
+      });
+    };
+
+    const patchAddPerfume = () => {
+      if (typeof window.addProduct !== 'function' || window.addProduct.__vlPerfume) return;
+      const orig = window.addProduct;
+      window.addProduct = async function (...args) {
+        const typeVal = document.getElementById('pType')?.value;
+        const raw = document.getElementById('pPerfumePrices')?.value.trim() || '';
+        const tailleEl = document.getElementById('pTaille');
+        const prevTaille = tailleEl ? tailleEl.value : '';
+        if (typeVal === 'parfum' && raw && tailleEl) {
+          tailleEl.value = `PERF_OPT:${raw}`;
+        }
+        await orig.apply(this, args);
+        if (tailleEl) tailleEl.value = prevTaille;
+        if (typeVal === 'parfum' && raw) {
+          const sbClient = getSB();
+          const nom = document.getElementById('pNom')?.value.trim();
+          if (sbClient && nom) {
+            await sbClient.from('produits').update({ taille: `PERF_OPT:${raw}` }).eq('nom', nom).order('id', { ascending: false }).limit(1);
+          }
+        }
+      };
+      window.addProduct.__vlPerfume = true;
+    };
+
+    const parsePerfumeOpts = (tailleStr = '') => {
+      if (!String(tailleStr).startsWith('PERF_OPT:')) return null;
+      const body = String(tailleStr).slice('PERF_OPT:'.length);
+      return body.split(',').map(part => {
+        const [label, price] = part.split(':').map(s => s.trim());
+        const num = Number(price);
+        return label && !isNaN(num) && num > 0 ? { label, price: num } : null;
+      }).filter(Boolean);
+    };
+
+    const patchCustomerOrderPerfume = () => {
+      if (typeof window.openCustomerOrder !== 'function' || window.openCustomerOrder.__vlPerfume) return;
+      const orig = window.openCustomerOrder;
+      window.openCustomerOrder = function (id) {
+        orig.apply(this, arguments);
+        setTimeout(() => {
+          const p = (window.prodsCache || []).find(x => String(x.id) === String(id));
+          const opts = parsePerfumeOpts(p?.taille || '');
+          const box = document.getElementById('editBox');
+          if (!p || !opts || !opts.length || !box || box.querySelector('[data-vl-perf]')) return;
+
+          let chosen = opts[0];
+          const wrap = document.createElement('div');
+          wrap.dataset.vlPerf = '1';
+          wrap.style.marginTop = '8px';
+          wrap.innerHTML = `
+            <div class="muted">اختر الحجم والسعر</div>
+            <div class="pill-row">
+              ${opts.map((o, i) => `<button type="button" class="pill ${i===0?'active':''}" data-p="${o.price}" data-l="${o.label}">${o.label} — ${o.price} دج</button>`).join('')}
+            </div>
+          `;
+          const h3 = box.querySelector('h3');
+          if (h3) h3.textContent = `${p.nom} — ${chosen.price} دج`;
+          (box.querySelector('.thumbs') || h3)?.after(wrap);
+
+          const recalc = () => {
+            const wName = box.querySelector('#cWilaya')?.value;
+            const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
+            const isBur = box.querySelector('#cBur')?.classList.contains('active');
+            const ship = isBur ? Number(w.bureau || 400) : Number(w.domicile || 600);
+            const totalEl = box.querySelector('#cTotal');
+            if (totalEl) totalEl.textContent = `المجموع: ${(chosen.price + ship).toLocaleString('fr-DZ')} دج`;
+          };
+
+          wrap.querySelectorAll('.pill').forEach(b => b.onclick = () => {
+            chosen = { label: b.dataset.l, price: Number(b.dataset.p) };
+            wrap.querySelectorAll('.pill').forEach(x => x.classList.toggle('active', x === b));
+            if (h3) h3.textContent = `${p.nom} — ${chosen.price} دج`;
+            recalc();
+          });
+          box.querySelector('#cWilaya')?.addEventListener('change', recalc);
+          box.querySelector('#cDom')?.addEventListener('click', () => setTimeout(recalc, 20));
+          box.querySelector('#cBur')?.addEventListener('click', () => setTimeout(recalc, 20));
+          recalc();
+        }, 50);
+      };
+      window.openCustomerOrder.__vlPerfume = true;
+    };
+
+    setInterval(() => {
+      ensurePerfumeSizesInput();
+      patchAddPerfume();
+      patchCustomerOrderPerfume();
+    }, 800);
+  })();
+  </script>
+  <script>
+  (() => {
+    const getSB = () => window.sb || (typeof sb !== 'undefined' ? sb : null);
+    const DEFAULT_VOLS = ['10ml', '15ml', '20ml', '30ml', '50ml', '60ml', '75ml', '100ml', '125ml', '200ml'];
+
+    const buildPerfumeGrid = () => {
+      const grid = document.querySelector('#tabAdd .grid-in');
+      const typeSel = document.getElementById('pType');
+      if (!grid || !typeSel || document.getElementById('vlPerfume10Grid')) return;
+
+      const oldPerf = document.getElementById('pPerfumePrices');
+      if (oldPerf) oldPerf.remove();
+
+      const wrap = document.createElement('div');
+      wrap.id = 'vlPerfume10Grid';
+      wrap.style.cssText = 'grid-column:1/-1;background:#0c0f16;border:1px solid var(--border);border-radius:14px;padding:12px;margin-top:6px';
+      wrap.innerHTML = `
+        <div class="muted" style="margin-bottom:8px;color:var(--gold);font-weight:700">أسعار أحجام العطر (10 خيارات — اكتب السعر دج لكل حجم)</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
+          ${DEFAULT_VOLS.map((vol, i) => `
+            <div>
+              <small class="muted">${vol}</small>
+              <input type="number" data-vol="${vol}" id="perfP_${i}" placeholder="مثال: 300" />
+            </div>
+          `).join('')}
+        </div>
+      `;
+      wrap.style.display = typeSel.value === 'parfum' ? '' : 'none';
+      grid.appendChild(wrap);
+
+      const toggle = () => { wrap.style.display = typeSel.value === 'parfum' ? '' : 'none'; };
+      typeSel.addEventListener('change', toggle);
+      setInterval(toggle, 500);
+    };
+
+    const collectPerfumeSpec = () => {
+      const items = [];
+      document.querySelectorAll('#vlPerfume10Grid input[data-vol]').forEach(inp => {
+        const val = Number(inp.value || 0);
+        if (val > 0) items.push(`${inp.dataset.vol}:${val}`);
+      });
+      return items.length ? `PERF_OPT:${items.join(',')}` : '';
+    };
+
+    const patchAdd = () => {
+      if (typeof window.addProduct !== 'function' || window.addProduct.__vl10) return;
+      const orig = window.addProduct;
+      window.addProduct = async function (...args) {
+        const typeVal = document.getElementById('pType')?.value;
+        const prixEl = document.getElementById('pPrix');
+        const tailleEl = document.getElementById('pTaille');
+        const spec = typeVal === 'parfum' ? collectPerfumeSpec() : '';
+
+        if (spec) {
+          const firstPrice = Number(spec.slice(9).split(',')[0].split(':')[1] || 0);
+          if (prixEl && (!Number(prixEl.value) || Number(prixEl.value) <= 0) && firstPrice > 0) {
+            prixEl.value = String(firstPrice);
+          }
+          if (tailleEl) tailleEl.dataset.prev = tailleEl.value, tailleEl.value = spec;
+        }
+
+        await orig.apply(this, args);
+
+        if (spec) {
+          const sbClient = getSB();
+          const nom = document.getElementById('pNom')?.value.trim();
+          if (sbClient && nom) {
+            await sbClient.from('produits').update({ taille: spec }).eq('nom', nom).order('id', { ascending: false }).limit(1);
+          }
+          if (tailleEl && tailleEl.dataset.prev !== undefined) tailleEl.value = tailleEl.dataset.prev;
+        }
+      };
+      window.addProduct.__vl10 = true;
+    };
+
+    const renderPerfumeChoicesInModal = () => {
+      const box = document.getElementById('editBox');
+      if (!box) return;
+      const title = box.querySelector('h3')?.textContent || '';
+      const prod = (window.prodsCache || []).find(p => String(p.taille || '').startsWith('PERF_OPT:') && title.includes(p.nom || '___'));
+      if (!prod || box.querySelector('[data-vl-perf10]')) return;
+
+      const opts = prod.taille.slice(9).split(',').map(s => {
+        const [vol, price] = s.split(':');
+        return { vol: (vol || '').trim(), price: Number(price || 0) };
+      }).filter(x => x.vol && x.price > 0);
+      if (!opts.length) return;
+
+      let chosen = opts[0];
+      const sec = document.createElement('div');
+      sec.dataset.vlPerf10 = '1';
+      sec.style.marginTop = '10px';
+      sec.innerHTML = `
+        <div class="muted">اختر الحجم والسعر</div>
+        <div class="pill-row">
+          ${opts.map((o, i) => `<button type="button" class="pill ${i===0?'active':''}" data-price="${o.price}" data-vol="${o.vol}">${o.vol} — ${o.price} دج</button>`).join('')}
+        </div>
+      `;
+      (box.querySelector('.thumbs') || box.querySelector('h3'))?.after(sec);
+
+      const updateTotal = () => {
+        const wName = box.querySelector('#cWilaya')?.value;
+        const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
+        const isBur = box.querySelector('#cBur')?.classList.contains('active');
+        const ship = isBur ? Number(w.bureau || 400) : Number(w.domicile || 600);
+        const total = chosen.price + ship;
+        const h3 = box.querySelector('h3');
+        if (h3) h3.textContent = `${prod.nom} — ${chosen.price} دج`;
+        const totEl = box.querySelector('#cTotal');
+        if (totEl) totEl.textContent = `السعر: ${chosen.price.toLocaleString('fr-DZ')} دج + التوصيل: ${ship.toLocaleString('fr-DZ')} دج = المجموع: ${total.toLocaleString('fr-DZ')} دج`;
+      };
+
+      sec.querySelectorAll('.pill').forEach(b => b.onclick = () => {
+        chosen = { vol: b.dataset.vol, price: Number(b.dataset.price || 0) };
+        sec.querySelectorAll('.pill').forEach(x => x.classList.toggle('active', x === b));
+        updateTotal();
+      });
+      box.querySelector('#cWilaya')?.addEventListener('change', updateTotal);
+      box.querySelector('#cDom')?.addEventListener('click', () => setTimeout(updateTotal, 20));
+      box.querySelector('#cBur')?.addEventListener('click', () => setTimeout(updateTotal, 20));
+      updateTotal();
+    };
+
+    setInterval(() => {
+      buildPerfumeGrid();
+      patchAdd();
+      renderPerfumeChoicesInModal();
+    }, 500);
+  })();
+  </script>
+  <script>
+  (() => {
+    const fixPerfumeBox = () => {
+      const box = document.getElementById('editBox');
+      if (!box) return;
+      const pills = Array.from(box.querySelectorAll('.pill'));
+      const perfPill = pills.find(b => /PERF_OPT:/i.test(b.textContent || ''));
+      if (!perfPill) return;
+
+      const row = perfPill.parentElement;
+      if (!row || row.dataset.vlFixed) return;
+      row.dataset.vlFixed = '1';
+
+      const items = pills
+        .map(b => b.textContent.replace(/^PERF_OPT:/i, '').trim())
+        .join(',')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(s => {
+          const m = s.match(/^(.+?):(\d+)$/);
+          return m ? { vol: m[1].trim(), price: Number(m[2]) } : null;
+        })
+        .filter(Boolean);
+
+      if (!items.length) return;
+      let activePrice = items[0].price;
+
+      const calcTotal = () => {
+        const wName = box.querySelector('#cWilaya')?.value;
+        const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
+        const isBur = box.querySelector('#cBur')?.classList.contains('active');
+        const ship = isBur ? Number(w.bureau || 400) : Number(w.domicile || 600);
+        const totalEl = box.querySelector('#cTotal');
+        if (totalEl) totalEl.textContent = `المجموع: ${(activePrice + ship).toLocaleString('fr-DZ')} دج`;
+      };
+
+      row.innerHTML = items.map((it, i) =>
+        `<button type="button" class="pill ${i===0?'active':''}" data-p="${it.price}">${it.vol} — ${it.price} دج</button>`
+      ).join('');
+
+      row.querySelectorAll('[data-p]').forEach(btn => btn.onclick = () => {
+        activePrice = Number(btn.dataset.p || 0);
+        row.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('active', x === btn));
+        calcTotal();
+      });
+
+      box.querySelector('#cWilaya')?.addEventListener('change', calcTotal);
+      box.querySelector('#cDom')?.addEventListener('click', () => setTimeout(calcTotal, 30));
+      box.querySelector('#cBur')?.addEventListener('click', () => setTimeout(calcTotal, 30));
+      calcTotal();
+    };
+
+    setInterval(fixPerfumeBox, 350);
+  })();
+  </script>
+  <script>
+  (() => {
+    const s = document.createElement('style');
+    s.textContent = `
       .vl-banner{background:#7c3aed;color:#fff;padding:7px 14px;font-size:12px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .vl-trust-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-      .vl-trust-card{background:#0c0f16;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;text-align:center}
-      .vl-trust-card b{display:block;font-size:13px;color:#eab308}
-      .vl-trust-card span{display:block;font-size:11px;color:#94a3b8;margin-top:2px}
-      #shopScreen{position:relative;min-height:100vh}
-      #shopScreen::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:linear-gradient(180deg,rgba(9,11,16,.86),rgba(9,11,16,.92)),url('${LOGO_URL}') center 38%/min(420px,78vw) no-repeat;opacity:.32}
-      #shopScreen > *{position:relative;z-index:1}
-      body:not(.light-mode){background-color:#090a0f!important;background-image:linear-gradient(180deg,rgba(9,10,15,.78) 0%,rgba(9,10,15,.88) 100%),url("${LOGO_URL}")!important;background-size:cover,cover!important;background-position:center,center!important;background-repeat:no-repeat,no-repeat!important;background-attachment:fixed,fixed!important}
       @media (max-width:640px){
         #shopGrid,.prod-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
         .p-img,.thumb{height:145px!important}
@@ -458,94 +780,378 @@
         .price{font-size:14px!important}
       }
     `;
+    document.head.appendChild(s);
+
+    const addBanner = () => {
+      const shop = document.getElementById('shopScreen');
+      if (!shop || shop.classList.contains('hidden') || document.getElementById('vlShopBanner')) return;
+      const hdr = shop.querySelector('header');
+      if (!hdr) return;
+      const bar = document.createElement('div');
+      bar.id = 'vlShopBanner';
+      bar.className = 'vl-banner';
+      bar.textContent = 'مرحبا بكم في VÉLORA — 0666521318';
+      hdr.before(bar);
+    };
+
+    setInterval(addBanner, 600);
+  })();
+  </script>
+  <script>
+  (() => {
+    const s = document.createElement('style');
+    s.textContent = `
+      .vl-trust-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+      .vl-trust-card{background:#0c0f16;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;text-align:center}
+      .vl-trust-card b{display:block;font-size:13px;color:#eab308}
+      .vl-trust-card span{display:block;font-size:11px;color:#94a3b8;margin-top:2px}
+    `;
+    document.head.appendChild(s);
+
+    const polishModal = () => {
+      const box = document.getElementById('editBox');
+      if (!box) return;
+
+      const dom = box.querySelector('#cDom');
+      const bur = box.querySelector('#cBur');
+      if (dom && dom.textContent !== '🏠 منزل') dom.textContent = '🏠 منزل';
+      if (bur && bur.textContent !== '🏢 مكتب') bur.textContent = '🏢 مكتب';
+
+      if (!box.querySelector('[data-vl-trust-box]')) {
+        const wrap = document.createElement('div');
+        wrap.dataset.vlTrustBox = '1';
+        wrap.className = 'vl-trust-grid';
+        wrap.innerHTML = `
+          <div class="vl-trust-card"><b>توصيل سريع</b><span>24–48 ساعة</span></div>
+          <div class="vl-trust-card"><b>ضمان 100%</b><span>جودة مضمونة</span></div>
+          <div class="vl-trust-card"><b>صدق ومصداقية</b><span>معاملة واضحة</span></div>
+          <div class="vl-trust-card"><b>الدفع عند الاستلام</b><span>راحة وأمان</span></div>
+        `;
+        box.appendChild(wrap);
+      }
+    };
+
+    setInterval(polishModal, 400);
+  })();
+  </script>
+  <script>
+  (() => {
+    const getSB = () => window.sb || (typeof sb !== 'undefined' ? sb : null);
+
+    const patchOrdersWithThumbAndColor = async () => {
+      const sbClient = getSB();
+      const tbody = document.getElementById('ordersTbody');
+      const table = tbody?.closest('table');
+      if (!sbClient || !tbody || !table) return;
+
+      const [{ data: orders }, { data: prods }] = await Promise.all([
+        sbClient.from('commandes').select('*').order('cree', { ascending: false }),
+        sbClient.from('produits').select('id,nom,photos')
+      ]);
+      if (!orders || !prods) return;
+
+      const imgById = {};
+      const imgByName = {};
+      prods.forEach(p => {
+        const u = (Array.isArray(p.photos) && p.photos[0]) || '';
+        if (u) {
+          imgById[String(p.id)] = u;
+          if (p.nom) imgByName[String(p.nom).toLowerCase()] = u;
+        }
+      });
+
+      const rows = Array.from(tbody.querySelectorAll('tr'));
+      rows.forEach((tr, idx) => {
+        const o = orders[idx];
+        if (!o || tr.dataset.vlThumbDone) return;
+        tr.dataset.vlThumbDone = '1';
+
+        const kindCell = tr.children[4];
+        if (!kindCell) return;
+
+        const lines = Array.isArray(o.lignes) ? o.lignes : [];
+        const first = lines[0] || {};
+        const img = imgById[String(first.id || first.produit_id || '')]
+          || imgByName[String(first.nom || '').toLowerCase()]
+          || '';
+        const color = first.couleur || '';
+        const size = first.taille || '';
+        const qty = first.q || first.quantite || 1;
+        const name = first.nom || kindCell.textContent.trim();
+
+        kindCell.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px">
+            ${img ? `<img src="${img}" style="width:38px;height:38px;object-fit:cover;border-radius:8px;flex-shrink:0">` : ''}
+            <div>
+              <b>${name}</b> × ${qty}
+              ${(color || size) ? `<div style="font-size:11px;color:#94a3b8">${[color, size].filter(Boolean).join(' • ')}</div>` : ''}
+            </div>
+          </div>
+        `;
+      });
+    };
+
+    setInterval(patchOrdersWithThumbAndColor, 1000);
+  })();
+  </script>
+  <script>
+  (() => {
+    const LOGO_URL = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
+    const style = document.createElement('style');
+    style.textContent = `
+      #shopScreen{position:relative;min-height:100vh}
+      #shopScreen::before{
+        content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+        background:
+          linear-gradient(180deg,rgba(9,11,16,.86),rgba(9,11,16,.92)),
+          url('${LOGO_URL}') center 38%/min(420px,78vw) no-repeat;
+        opacity:.32
+      }
+      #shopScreen > *{position:relative;z-index:1}
+      #shopGrid .p-card{
+        box-shadow:0 14px 34px rgba(0,0,0,.55),0 0 0 1px rgba(234,179,8,.16);
+        transition:transform .2s ease,box-shadow .2s ease
+      }
+      #shopGrid .p-card:hover{
+        transform:translateY(-3px);
+        box-shadow:0 20px 44px rgba(124,58,237,.28),0 0 0 1px rgba(234,179,8,.32)
+      }
+      #shopGrid .p-img{
+        position:relative;
+        box-shadow:inset 0 -38px 34px -18px rgba(9,11,16,.78)
+      }
+    `;
     document.head.appendChild(style);
+    const FALLBACK = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
+    document.addEventListener('error', e => {
+      const img = e.target;
+      if (img && img.tagName === 'IMG' && !img.dataset.fb) {
+        img.dataset.fb = '1';
+        img.src = FALLBACK;
+        img.style.objectFit = 'contain';
+        img.style.padding = '12px';
+        img.style.background = '#0f1117';
+      }
+    }, true);
+  })();
+  </script>
+  <script>
+  (() => {
+    const msgEl = () => document.getElementById('addMsg');
+    let lastMsg = '';
+    setInterval(() => {
+      const el = msgEl();
+      if (!el) return;
+      const txt = el.textContent.trim();
+      if (txt && txt !== lastMsg && /تم نشر|نجاح/i.test(txt)) {
+        lastMsg = txt;
+        ['pNom', 'pMarque', 'pPrix', 'pOldPrix', 'pStock', 'pTaille', 'pCouleur', 'pPhotos', 'pDescShort'].forEach(id => {
+          const inp = document.getElementById(id);
+          if (inp) inp.value = '';
+        });
+        const files = document.getElementById('pFiles');
+        if (files) files.value = '';
+        document.querySelectorAll('#vlPerfume10Grid input').forEach(i => { i.value = ''; });
+      }
+    }, 250);
+  })();
+  </script>
+  <script>
+  (() => {
+    const pubBtn = () => document.querySelector('#tabAdd .btn');
+    const msgEl = () => document.getElementById('addMsg');
+    let armed = false;
+
+    const clearFields = () => {
+      ['pNom', 'pMarque', 'pPrix', 'pOldPrix', 'pStock', 'pTaille', 'pCouleur', 'pPhotos', 'pDescShort'].forEach(id => {
+        const inp = document.getElementById(id);
+        if (inp) inp.value = '';
+      });
+      const files = document.getElementById('pFiles');
+      if (files) files.value = '';
+      document.querySelectorAll('#vlPerfume10Grid input').forEach(i => { i.value = ''; });
+    };
+
+    setInterval(() => {
+      const btn = pubBtn();
+      const el = msgEl();
+      if (btn && !btn.__vlArmed) {
+        btn.__vlArmed = true;
+        btn.addEventListener('click', () => { armed = true; });
+      }
+      if (armed && el && /تم نشر|نجاح/i.test(el.textContent || '')) {
+        armed = false;
+        clearFields();
+      }
+    }, 250);
+  })();
+  </script>
+  <script>
+  (() => {
+    const FB = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
+    const fixImgs = () => document.querySelectorAll('img').forEach(img => {
+      if (img.complete && img.naturalWidth === 0 && !img.dataset.fb) {
+        img.dataset.fb = '1';
+        img.src = FB;
+        img.style.objectFit = 'contain';
+      }
+    });
+    setInterval(fixImgs, 600);
+  })();
+  </script>
+  <script>
+  (() => {
+    const mountPreview = () => {
+      const fileInput = document.getElementById('pFiles');
+      if (!fileInput || document.getElementById('vlUploadPreview')) return;
+
+      fileInput.setAttribute('accept', '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp');
+
+      const box = document.createElement('div');
+      box.id = 'vlUploadPreview';
+      box.style.cssText = 'grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px';
+      fileInput.after(box);
+
+      fileInput.addEventListener('change', () => {
+        box.innerHTML = '';
+        const files = Array.from(fileInput.files || []);
+        files.forEach((f, idx) => {
+          if (/heic|heif/i.test(f.name) || /heic|heif/i.test(f.type)) {
+            alert(`الصورة "${f.name}" بصيغة HEIC وقد لا تظهر في المتصفح؛ اختر JPG أو PNG.`);
+          }
+          const url = URL.createObjectURL(f);
+          const card = document.createElement('div');
+          card.style.cssText = 'position:relative;width:74px;height:74px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.18)';
+          card.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover">${idx===0?'<span style="position:absolute;bottom:2px;right:2px;background:#eab308;color:#000;font-size:10px;font-weight:800;padding:1px 5px;border-radius:6px">رئيسية</span>':''}`;
+          box.appendChild(card);
+        });
+      });
+    };
+
+    setInterval(mountPreview, 700);
+  })();
+  </script>
+  <script>
+  (() => {
+    const moveAndStyleUpload = () => {
+      const grid = document.querySelector('#tabAdd .grid-in');
+      const filesInput = document.getElementById('pFiles');
+      if (!grid || !filesInput || document.getElementById('vlZimamUploader')) return;
+
+      filesInput.setAttribute('accept', '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp');
+      filesInput.style.display = 'none';
+
+      const box = document.createElement('div');
+      box.id = 'vlZimamUploader';
+      box.style.cssText = 'grid-column:1/-1;background:#0c0f16;border:1px dashed rgba(234,179,8,.45);border-radius:16px;padding:14px;text-align:center';
+      box.innerHTML = `
+        <div style="font-weight:800;color:#eab308;margin-bottom:6px">صور المنتج</div>
+        <button type="button" id="vlPickBtn" style="padding:12px 18px;border-radius:12px;border:0;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">اضغط لرفع الصور</button>
+        <div class="muted" style="margin-top:6px">JPG, PNG, WEBP مسموح بها</div>
+        <div id="vlThumbsZone" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px"></div>
+      `;
+
+      grid.prepend(box);
+      box.querySelector('#vlPickBtn').onclick = () => filesInput.click();
+
+      const draw = () => {
+        const zone = box.querySelector('#vlThumbsZone');
+        const files = Array.from(filesInput.files || []);
+        zone.innerHTML = '';
+        files.forEach((f, i) => {
+          if (/heic|heif/i.test(f.name) || /heic|heif/i.test(f.type)) {
+            alert(`الصورة "${f.name}" بصيغة HEIC وقد لا تظهر؛ اختر JPG أو PNG.`);
+          }
+          const url = URL.createObjectURL(f);
+          const card = document.createElement('div');
+          card.style.cssText = 'position:relative;width:82px;height:82px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.2)';
+          card.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover">${i===0?'<span style="position:absolute;top:4px;right:4px;background:#eab308;color:#000;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px">★</span>':''}`;
+          zone.appendChild(card);
+        });
+        if (files.length) {
+          const addMore = document.createElement('button');
+          addMore.type = 'button';
+          addMore.textContent = '+ إضافة صورة';
+          addMore.style.cssText = 'width:82px;height:82px;border-radius:12px;border:1px dashed rgba(255,255,255,.35);background:#141824;color:#fff;font-weight:700;cursor:pointer';
+          addMore.onclick = () => filesInput.click();
+          zone.prepend(addMore);
+        }
+      };
+
+      filesInput.addEventListener('change', draw);
+    };
+
+    setInterval(moveAndStyleUpload, 600);
+  })();
+  </script>
+  <script>
+  (() => {
+    const DEFAULTS = {
+      name: 'VÉLORA',
+      desc: 'مرحبا بكم في VÉLORA — عطور وملابس',
+      phone: '0666521318',
+      ig: 'https://instagram.com/boutique_fifi9',
+      fb: 'https://www.facebook.com/share/1C8kbB2VKR',
+      tt: '',
+      tg: ''
+    };
 
     const loadCfg = () => {
       try { return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem('vl_store_cfg') || '{}')) }; }
       catch { return { ...DEFAULTS }; }
     };
 
-    const mountShopExtras = () => {
-      const shop = document.getElementById('shopScreen');
-      const hdr = shop?.querySelector('header');
-      if (shop && !shop.classList.contains('hidden') && hdr) {
-        if (!document.getElementById('vlShopBanner')) {
-          const bar = document.createElement('div');
-          bar.id = 'vlShopBanner';
-          bar.className = 'vl-banner';
-          hdr.before(bar);
-        }
-        if (!document.getElementById('vlStoreSearchWrap')) {
-          const wrap = document.createElement('div');
-          wrap.id = 'vlStoreSearchWrap';
-          wrap.style.cssText = 'display:flex;gap:8px;align-items:center;max-width:680px;margin:10px auto;padding:0 12px';
-          wrap.innerHTML = `<input id="vlStoreSearch" type="search" placeholder="ابحث عن جبة، عطر، ماركة..." style="flex:1;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#171824;color:#fff;font-size:14px;outline:none"><button id="vlStoreSearchClear" type="button" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#232536;color:#fff;cursor:pointer">مسح</button>`;
-          hdr.after(wrap);
-          const filterFn = () => {
-            const q = (wrap.querySelector('#vlStoreSearch').value || '').trim().toLowerCase();
-            document.querySelectorAll('#shopGrid .p-card').forEach(card => {
-              card.style.display = !q || (card.innerText || '').toLowerCase().includes(q) ? '' : 'none';
-            });
-          };
-          wrap.querySelector('#vlStoreSearch').addEventListener('input', filterFn);
-          wrap.querySelector('#vlStoreSearchClear').onclick = () => { wrap.querySelector('#vlStoreSearch').value = ''; filterFn(); };
-        }
-        if (!document.getElementById('vlPromoBar')) {
-          const anchor = document.getElementById('vlStoreSearchWrap') || shop.querySelector('main');
-          const bar = document.createElement('div');
-          bar.id = 'vlPromoBar';
-          bar.style.cssText = 'max-width:680px;margin:8px auto 12px;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(212,175,55,.22),rgba(124,58,237,.22));border:1px solid rgba(212,175,55,.35);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px';
-          bar.innerHTML = `<span>✨ عرض اليوم: توصيل سريع عبر Noest Express (مجاني ابتداءً من 6,000 دج)</span><button type="button" style="padding:6px 10px;border-radius:9px;border:0;background:#d4af37;color:#090a0f;font-weight:800;cursor:pointer;white-space:nowrap">العطور</button>`;
-          anchor.before(bar);
-          bar.querySelector('button').onclick = () => window.filterShop?.('parfum');
-        }
-        if (!document.getElementById('vlApkBtn')) {
-          const a = document.createElement('a');
-          a.id = 'vlApkBtn';
-          a.href = APK_URL;
-          a.textContent = 'تحميل التطبيق';
-          a.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:#d4af37;color:#090a0f;font-weight:800;font-size:12px;text-decoration:none;margin:6px';
-          hdr.appendChild(a);
-        }
-      }
-
-      const cfg = loadCfg();
+    const applyCfg = (cfg) => {
+      localStorage.setItem('vl_store_cfg', JSON.stringify(cfg));
       const banner = document.getElementById('vlShopBanner');
       if (banner) banner.textContent = `${cfg.desc} — ${cfg.phone}`;
+      document.querySelectorAll('.brand, .hdr-title').forEach(el => { el.textContent = cfg.name || 'VÉLORA'; });
+
+      const waFab = document.querySelector('.wa-fab');
+      if (waFab) {
+        const digits = '213' + String(cfg.phone || '').replace(/^0+/, '').replace(/\D/g, '');
+        waFab.href = `https://wa.me/${digits}`;
+      }
 
       const box = document.getElementById('editBox');
-      if (box && !box.querySelector('[data-vl-trust-box]')) {
-        const trust = document.createElement('div');
-        trust.dataset.vlTrustBox = '1';
-        trust.className = 'vl-trust-grid';
-        trust.innerHTML = `<div class="vl-trust-card"><b>توصيل سريع</b><span>24–48 ساعة</span></div><div class="vl-trust-card"><b>ضمان 100%</b><span>جودة مضمونة</span></div><div class="vl-trust-card"><b>صدق ومصداقية</b><span>معاملة واضحة</span></div><div class="vl-trust-card"><b>الدفع عند الاستلام</b><span>راحة وأمان</span></div>`;
-        box.appendChild(trust);
+      if (box && !box.querySelector('[data-vl-socials]')) {
+        const s = document.createElement('div');
+        s.dataset.vlSocials = '1';
+        s.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px';
+        const links = [
+          cfg.ig && `<a href="${cfg.ig}" target="_blank" rel="noopener" class="hdr-btn">Instagram</a>`,
+          cfg.fb && `<a href="${cfg.fb}" target="_blank" rel="noopener" class="hdr-btn">Facebook</a>`,
+          cfg.tt && `<a href="${cfg.tt}" target="_blank" rel="noopener" class="hdr-btn">TikTok</a>`,
+          cfg.tg && `<a href="${cfg.tg}" target="_blank" rel="noopener" class="hdr-btn">Telegram</a>`
+        ].filter(Boolean).join('');
+        if (links) { s.innerHTML = links; box.appendChild(s); }
       }
-    };
-
-    const mountPerfumeGrid = () => {
-      const grid = document.querySelector('#tabAdd .grid-in');
-      const typeSel = document.getElementById('pType');
-      if (!grid || !typeSel || document.getElementById('vlPerfume10Grid')) return;
-      const vols = ['10ml','15ml','20ml','30ml','50ml','60ml','75ml','100ml','125ml','200ml'];
-      const wrap = document.createElement('div');
-      wrap.id = 'vlPerfume10Grid';
-      wrap.style.cssText = 'grid-column:1/-1;background:#0c0f16;border:1px solid var(--border);border-radius:14px;padding:12px;margin-top:6px';
-      wrap.innerHTML = `<div class="muted" style="margin-bottom:8px;color:var(--gold);font-weight:700">أسعار أحجام العطر (دج)</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${vols.map((v,i)=>`<div><small class="muted">${v}</small><input type="number" data-vol="${v}" id="perfP_${i}" placeholder="300" /></div>`).join('')}</div>`;
-      wrap.style.display = typeSel.value === 'parfum' ? '' : 'none';
-      grid.appendChild(wrap);
-      typeSel.addEventListener('change', () => { wrap.style.display = typeSel.value === 'parfum' ? '' : 'none'; });
     };
 
     const mountStoreSettings = () => {
       const setTab = document.getElementById('tabSettings');
       if (!setTab || document.getElementById('vlStoreCfgBox')) return;
+
       const cfg = loadCfg();
       const wrap = document.createElement('div');
       wrap.id = 'vlStoreCfgBox';
       wrap.style.marginTop = '14px';
-      wrap.innerHTML = `<h3 style="margin:0 0 8px">إعدادات المتجر</h3><div class="grid-in"><input id="cfgName" value="${cfg.name}" placeholder="اسم المتجر" /><input id="cfgPhone" value="${cfg.phone}" placeholder="رقم الهاتف" /><input id="cfgDesc" value="${cfg.desc}" placeholder="وصف المتجر" /><input id="cfgIg" value="${cfg.ig}" placeholder="Instagram" /><input id="cfgFb" value="${cfg.fb}" placeholder="Facebook" /><input id="cfgTt" value="${cfg.tt}" placeholder="TikTok" /><input id="cfgTg" value="${cfg.tg}" placeholder="Telegram" /></div><button type="button" class="btn" id="cfgSaveBtn">حفظ التغييرات</button><div id="cfgMsg" class="muted" style="color:var(--gold);margin-top:6px"></div>`;
+      wrap.innerHTML = `
+        <h3 style="margin:0 0 8px">إعدادات المتجر</h3>
+        <div class="grid-in">
+          <input id="cfgName" value="${cfg.name}" placeholder="اسم المتجر" />
+          <input id="cfgPhone" value="${cfg.phone}" placeholder="رقم الهاتف" />
+          <input id="cfgDesc" value="${cfg.desc}" placeholder="وصف المتجر" />
+          <input id="cfgIg" value="${cfg.ig}" placeholder="رابط Instagram" />
+          <input id="cfgFb" value="${cfg.fb}" placeholder="رابط Facebook" />
+          <input id="cfgTt" value="${cfg.tt}" placeholder="رابط TikTok" />
+          <input id="cfgTg" value="${cfg.tg}" placeholder="رابط Telegram" />
+        </div>
+        <button type="button" class="btn" id="cfgSaveBtn">حفظ التغييرات</button>
+        <div id="cfgMsg" class="muted" style="color:var(--gold);margin-top:6px"></div>
+      `;
       setTab.appendChild(wrap);
+
       wrap.querySelector('#cfgSaveBtn').onclick = () => {
         const next = {
           name: wrap.querySelector('#cfgName').value.trim() || 'VÉLORA',
@@ -556,39 +1162,525 @@
           tt: wrap.querySelector('#cfgTt').value.trim(),
           tg: wrap.querySelector('#cfgTg').value.trim()
         };
-        localStorage.setItem('vl_store_cfg', JSON.stringify(next));
+        applyCfg(next);
         wrap.querySelector('#cfgMsg').textContent = 'تم حفظ إعدادات المتجر!';
-        mountShopExtras();
       };
     };
+
+    setInterval(() => {
+      mountStoreSettings();
+      applyCfg(loadCfg());
+    }, 900);
+    const LOGO_URL = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
+    const applyIconLogo = () => {
+      let cfg = {};
+      try { cfg = JSON.parse(localStorage.getItem('vl_store_cfg') || '{}'); } catch {}
+      const src = cfg.logo || LOGO_URL;
+      document.querySelectorAll('header a, header .brand, header .logo, [data-vl-logo]').forEach((el) => {
+        if (el.dataset.vlIconApplied === src) return;
+        const txt = (el.textContent || '').trim();
+        if (!el.matches('[data-vl-logo]') && !/v[ée]lora|logo|brand/i.test(txt) && !el.querySelector('img')) return;
+        el.dataset.vlIconApplied = src;
+        el.setAttribute('aria-label', 'Logo');
+        el.innerHTML = `<span style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:12px;background:#111;box-shadow:-2px 0 0 #25f4ee,2px 0 0 #fe2c55;overflow:hidden;flex:0 0 auto"><img src="${src}" alt="" aria-hidden="true" style="width:100%;height:100%;object-fit:cover;display:block"></span>`;
+      });
+      document.querySelectorAll('header, .topbar, .announcement, [class*="welcome"], [class*="banner"]').forEach((bar) => {
+        bar.querySelectorAll('*').forEach((node) => {
+          if (node.children.length === 0 && /مرحبا|أهلاً|اهلا|bienvenue|welcome|v[ée]lora/i.test(node.textContent || '')) node.textContent = '';
+        });
+      });
+    };
+    applyIconLogo();
+    new MutationObserver(applyIconLogo).observe(document.documentElement, { childList: true, subtree: true });
+  })();
+  </script>
+  <script>
+  (() => {
+    const DEFAULTS = {
+      ig: 'https://www.instagram.com/boutique_fifi9',
+      fb: 'https://www.facebook.com/share/1C8kbB2VKR',
+      tt: 'https://www.tiktok.com/@boutique_fifi9'
+    };
+
+    const ICONS = {
+      tt: `<svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>`,
+      ig: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="#fff" stroke="none"/></svg>`,
+      fb: `<svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>`
+    };
+
+    const STYLES = {
+      tt: 'background:#111;box-shadow:-2px 0 0 #25f4ee,2px 0 0 #fe2c55',
+      ig: 'background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285aeb 90%)',
+      fb: 'background:#1877f2'
+    };
+
+    const toUrl = (k, val) => {
+      const v = (val || '').trim();
+      if (!v) return DEFAULTS[k];
+      if (/^https?:\/\//i.test(v)) return v;
+      const h = v.replace(/^@/, '');
+      return k === 'tt' ? `https://www.tiktok.com/@${h}` : k === 'ig' ? `https://www.instagram.com/${h}` : `https://www.facebook.com/${h}`;
+    };
+
+    const renderSocialBar = () => {
+      let cfg = {};
+      try { cfg = JSON.parse(localStorage.getItem('vl_store_cfg') || '{}'); } catch {}
+      const links = [
+        { k: 'tt', label: 'TikTok', href: toUrl('tt', cfg.tt) },
+        { k: 'ig', label: 'Instagram', href: toUrl('ig', cfg.ig) },
+        { k: 'fb', label: 'Facebook', href: toUrl('fb', cfg.fb) }
+      ];
+
+      const host = document.getElementById('vlSocialIcons') || (() => {
+        const target = document.querySelector('footer') || document.querySelector('header');
+        if (!target) return null;
+        const d = document.createElement('div');
+        d.id = 'vlSocialIcons';
+        d.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px;flex-wrap:wrap';
+        target.appendChild(d);
+        return d;
+      })();
+      if (!host) return;
+
+      const sig = links.map(x => x.href).join('|');
+      if (host.dataset.sig === sig) return;
+      host.dataset.sig = sig;
+      host.innerHTML = links.map(x =>
+        `<a href="${x.href}" target="_blank" rel="noopener" aria-label="${x.label}" title="${x.label}" style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;${STYLES[x.k]};text-decoration:none">${ICONS[x.k]}</a>`
+      ).join('');
+    };
+
+    renderSocialBar();
+    new MutationObserver(renderSocialBar).observe(document.documentElement, { childList: true, subtree: true });
+  })();
+  </script>
+  <script>
+  (() => {
+    const ADDR_KEY = 'vl_order_addrs';
+    const loadMap = () => { try { return JSON.parse(localStorage.getItem(ADDR_KEY) || '{}'); } catch { return {}; } };
+    const saveMap = (m) => { try { localStorage.setItem(ADDR_KEY, JSON.stringify(m)); } catch {} };
+
+    const getAddressInput = () => {
+      const inputs = Array.from(document.querySelectorAll('input, textarea'));
+      return inputs.find((el) => {
+        const s = `${el.id || ''} ${el.name || ''} ${el.placeholder || ''} ${el.getAttribute('aria-label') || ''}`.toLowerCase();
+        return /عنوان|adresse|address|شارع|حي|بلدية|commune/.test(s);
+      });
+    };
+
+    const captureAddress = (root) => {
+      const addrEl = getAddressInput();
+      const addr = (addrEl?.value || '').trim();
+      if (!addr) return;
+      const scope = root?.closest?.('form, modal, [role="dialog"], .modal, section, div') || document;
+      const phone = (scope.querySelector('input[type="tel"], input[id*="phone" i], input[id*="tel" i]')?.value || '').trim();
+      const map = loadMap();
+      map._last = addr;
+      if (phone) map[phone] = addr;
+      saveMap(map);
+    };
+
+    document.addEventListener('submit', (e) => captureAddress(e.target), true);
+    document.addEventListener('click', (e) => {
+      const btn = e.target?.closest?.('button, [role="button"]');
+      if (btn && /تأكيد|إرسال|ارسال|اطلب|commander|valider/i.test(btn.textContent || '')) {
+        captureAddress(btn);
+      }
+    }, true);
+
+    const origFetch = window.fetch.bind(window);
+    window.fetch = async (input, init = {}) => {
+      const url = typeof input === 'string' ? input : input?.url || '';
+      if (/\/rest\/v1\/commandes/i.test(url) && (init.method || 'GET').toUpperCase() === 'POST' && typeof init.body === 'string') {
+        try {
+          const addrEl = getAddressInput();
+          const map = loadMap();
+          const addr = (addrEl?.value || map._last || '').trim();
+          if (addr) {
+            const payload = JSON.parse(init.body);
+            const applyAddr = (row) => {
+              if (!row || typeof row !== 'object') return;
+              if (!row.adresse && !row.address) row.adresse = addr;
+              const key = (row.telephone || row.phone || '').toString().trim();
+              if (key) { map[key] = addr; saveMap(map); }
+            };
+            Array.isArray(payload) ? payload.forEach(applyAddr) : applyAddr(payload);
+            init = { ...init, body: JSON.stringify(payload) };
+          }
+        } catch {}
+      }
+      return origFetch(input, init);
+    };
+
+    const paintAddresses = () => {
+      const table = Array.from(document.querySelectorAll('table')).find(t =>
+        /الحالة|المجموع|حذف/.test(t.textContent || '') && t.querySelector('tbody tr')
+      );
+      if (!table) return;
+
+      const headRow = table.querySelector('thead tr');
+      if (headRow && !Array.from(headRow.children).some(th => /العنوان/.test(th.textContent || ''))) {
+        const th = document.createElement('th');
+        th.textContent = 'العنوان';
+        const lastTh = headRow.lastElementChild;
+        lastTh ? headRow.insertBefore(th, lastTh) : headRow.appendChild(th);
+      }
+
+      const map = loadMap();
+      table.querySelectorAll('tbody tr').forEach((tr) => {
+        let td = tr.querySelector('td[data-vl-addr]');
+        if (!td) {
+          td = document.createElement('td');
+          td.dataset.vlAddr = '1';
+          td.style.cssText = 'max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e5e7eb';
+          const lastTd = tr.lastElementChild;
+          lastTd ? tr.insertBefore(td, lastTd) : tr.appendChild(td);
+        }
+        const txt = tr.textContent || '';
+        const phoneMatch = txt.match(/(0[567]\d{8}|213[567]\d{8})/);
+        const addr = (phoneMatch && map[phoneMatch[1]]) || map._last || '';
+        if (addr && (!td.textContent || td.textContent.trim() === '—' || td.textContent.trim() === '-')) {
+          td.textContent = addr;
+          td.title = addr;
+        }
+      });
+    };
+
+    paintAddresses();
+    setInterval(paintAddresses, 1000);
+  })();
+  </script>
+  <script>
+  (() => {
+    const TARGETS = ['إعدادات المتجر', 'إضافة منتج'];
+
+    const collapseSections = () => {
+      TARGETS.forEach((label) => {
+        const heading = Array.from(document.querySelectorAll('h1,h2,h3,h4,div,p,label'))
+          .find(el => el.children.length === 0 && new RegExp(`^${label}$`).test((el.textContent || '').trim()));
+        if (!heading) return;
+
+        const panel = heading.closest('section, div[style*="background"], form') || heading.parentElement;
+        if (!panel || panel.dataset.vlCollapsedDone) return;
+        panel.dataset.vlCollapsedDone = '1';
+
+        const body = document.createElement('div');
+        body.style.display = 'none';
+        while (heading.nextSibling) body.appendChild(heading.nextSibling);
+        panel.appendChild(body);
+
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.style.cssText = 'width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#171824;color:#fff;font-weight:700;cursor:pointer;text-align:right;margin-bottom:8px';
+        row.innerHTML = `<span>${label}</span><span class="vl-arrow">›</span>`;
+        heading.replaceWith(row);
+
+        row.onclick = () => {
+          const open = body.style.display === 'none';
+          body.style.display = open ? '' : 'none';
+          row.querySelector('.vl-arrow').textContent = open ? '⌄' : '›';
+        };
+      });
+    };
+
+    setInterval(collapseSections, 700);
+  })();
+  </script>
+  <script>
+  (() => {
+    const mountSearch = () => {
+      if (document.getElementById('vlStoreSearchWrap')) return;
+      const isAdmin = /الطلبيات|العدادات\s*\/\s*الإعدادات|نشر المنتج/.test(document.body.innerText || '');
+      if (isAdmin) return;
+
+      const anchor = document.querySelector('header, nav, .categories, [class*="filter"]')?.nextElementSibling ||
+        document.querySelector('main, .products, .grid')?.parentElement;
+      if (!anchor) return;
+
+      const wrap = document.createElement('div');
+      wrap.id = 'vlStoreSearchWrap';
+      wrap.style.cssText = 'display:flex;gap:8px;align-items:center;max-width:680px;margin:10px auto;padding:0 12px';
+      wrap.innerHTML = `
+        <input id="vlStoreSearch" type="search" placeholder="ابحث عن جبة، عطر، ماركة..." style="flex:1;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#171824;color:#fff;font-size:14px;outline:none">
+        <button id="vlStoreSearchClear" type="button" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#232536;color:#fff;cursor:pointer">مسح</button>`;
+      anchor.before(wrap);
+
+      const filterProducts = () => {
+        const q = (document.getElementById('vlStoreSearch')?.value || '').trim().toLowerCase();
+        const cards = Array.from(document.querySelectorAll('.card, .product, [class*="product-card"], main article, [class*="grid"] > div'))
+          .filter(el => !el.closest('#vlStoreSearchWrap') && (el.querySelector('img') || /دج|da/i.test(el.textContent || '')));
+
+        cards.forEach((card) => {
+          const text = (card.innerText || '').toLowerCase();
+          card.style.display = !q || text.includes(q) ? '' : 'none';
+        });
+      };
+
+      const input = document.getElementById('vlStoreSearch');
+      const clearBtn = document.getElementById('vlStoreSearchClear');
+      input.addEventListener('input', filterProducts);
+      clearBtn.onclick = () => { input.value = ''; filterProducts(); };
+      new MutationObserver(filterProducts).observe(document.body, { childList: true, subtree: true });
+    };
+
+    setInterval(mountSearch, 700);
+  })();
+  </script>
+  <script>
+  (() => {
+    const BG_URL = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
+
+    const applyBgAndCards = () => {
+      if (document.getElementById('vlBgStyle')) return;
+      const style = document.createElement('style');
+      style.id = 'vlBgStyle';
+      style.textContent = `
+        body:not(.light-mode) {
+          background-color: #090a0f !important;
+          background-image:
+            linear-gradient(180deg, rgba(9,10,15,.78) 0%, rgba(9,10,15,.88) 100%),
+            url("${BG_URL}") !important;
+          background-size: cover, cover !important;
+          background-position: center, center !important;
+          background-repeat: no-repeat, no-repeat !important;
+          background-attachment: fixed, fixed !important;
+        }
+        body:not(.light-mode) .card,
+        body:not(.light-mode) .product,
+        body:not(.light-mode) [class*="product-card"],
+        body:not(.light-mode) main article,
+        body:not(.light-mode) [class*="grid"] > div:has(img) {
+          background: rgba(15, 16, 24, 0.88) !important;
+          backdrop-filter: blur(6px);
+          border: 1px solid rgba(212, 175, 55, 0.22) !important;
+          border-radius: 16px !important;
+          box-shadow: 0 16px 34px -12px rgba(0, 0, 0, 0.88) !important;
+        }
+      `;
+      document.head.appendChild(style);
+    };
+
+    applyBgAndCards();
+    new MutationObserver(applyBgAndCards).observe(document.documentElement, { childList: true, subtree: true });
+  })();
+  </script>
+  <script>
+  (() => {
+    const LOGO_SRC = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
 
     const mountSplash = () => {
       if (document.getElementById('vlSplash')) return;
       const splash = document.createElement('div');
       splash.id = 'vlSplash';
-      splash.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#090a0f;transition:opacity .45s ease,visibility .45s ease';
-      splash.innerHTML = `<div style="width:124px;height:124px;border-radius:28px;overflow:hidden;border:1px solid rgba(212,175,55,.45);background:#0b0c12"><img src="${LOGO_URL}" alt="VÉLORA" style="width:100%;height:100%;object-fit:cover;display:block"></div>`;
+      splash.style.cssText = `
+        position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;
+        background:#090a0f;transition:opacity .45s ease,visibility .45s ease;
+      `;
+      splash.innerHTML = `
+        <div style="width:124px;height:124px;border-radius:28px;overflow:hidden;border:1px solid rgba(212,175,55,.45);box-shadow:0 18px 40px rgba(0,0,0,.75),0 0 24px rgba(212,175,55,.22);background:#0b0c12">
+          <img src="${LOGO_SRC}" alt="VÉLORA" style="width:100%;height:100%;object-fit:cover;display:block">
+        </div>
+      `;
       document.body.appendChild(splash);
-      const hide = () => { splash.style.opacity = '0'; splash.style.visibility = 'hidden'; setTimeout(() => splash.remove(), 500); };
-      window.addEventListener('load', () => setTimeout(hide, 550), { once: true });
-      setTimeout(hide, 2000);
+
+      const hide = () => {
+        splash.style.opacity = '0';
+        splash.style.visibility = 'hidden';
+        setTimeout(() => splash.remove(), 500);
+      };
+
+      window.addEventListener('load', () => setTimeout(hide, 650), { once: true });
+      setTimeout(hide, 2200);
     };
 
-    document.addEventListener('error', e => {
-      const img = e.target;
-      if (img && img.tagName === 'IMG' && !img.dataset.fb) {
-        img.dataset.fb = '1';
-        img.src = LOGO_URL;
-        img.style.objectFit = 'contain';
-      }
+    if (document.body) mountSplash();
+    else document.addEventListener('DOMContentLoaded', mountSplash, { once: true });
+  })();
+  </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  }
+  </script>
+  <script>
+  (() => {
+    const APK_URL = 'https://github.com/marouaneberkane7-art/V-LORA/releases/download/V1.0.0/app-release.apk';
+    const mountApkBtn = () => {
+      if (document.getElementById('vlApkBtn')) return;
+      const host = document.querySelector('header') || document.querySelector('footer') || document.body;
+      if (!host) return;
+      const a = document.createElement('a');
+      a.id = 'vlApkBtn';
+      a.href = APK_URL;
+      a.textContent = 'تحميل التطبيق';
+      a.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:#d4af37;color:#090a0f;font-weight:800;font-size:12px;text-decoration:none;margin:6px';
+      host.appendChild(a);
+    };
+    setInterval(mountApkBtn, 1000);
+  })();
+  </script>
+  <script>
+  (() => {
+    const KEY = 'vl_store_cfg';
+    const patchSave = () => {
+      document.querySelectorAll('button').forEach((btn) => {
+        if (btn.dataset.vlCfgPatched || !/حفظ التغييرات/.test(btn.textContent || '')) return;
+        btn.dataset.vlCfgPatched = '1';
+        btn.addEventListener('click', () => {
+          const panel = btn.closest('section, div, form') || document;
+          const val = (sel) => (panel.querySelector(sel)?.value || '').trim();
+          const next = {
+            name: val('#cfgName') || 'VÉLORA',
+            phone: val('#cfgPhone'),
+            desc: val('#cfgDesc'),
+            ig: val('#cfgIg'),
+            fb: val('#cfgFb'),
+            tt: val('#cfgTt'),
+            tg: val('#cfgTg')
+          };
+          try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
+        }, true);
+      });
+    };
+    setInterval(patchSave, 800);
+  })();
+  </script>
+  <script>
+  (() => {
+    const URL = 'https://szzssvhvletpoodgpngt.supabase.co';
+    const KEY_STORAGE = 'vl_store_cfg';
+    const sb = window.supabase || window.sb;
+
+    const syncFromCloud = async () => {
+      const anonKey = window.SB_KEY || '';
+      if (!anonKey) return;
+      try {
+        const r = await fetch(`${URL}/rest/v1/store_settings?id=eq.main&select=data`, {
+          headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` }
+        });
+        const rows = r.ok ? await r.json() : [];
+        if (rows?.[0]?.data) {
+          localStorage.setItem(KEY_STORAGE, JSON.stringify(rows[0].data));
+        }
+      } catch {}
+    };
+
+    document.addEventListener('click', async (e) => {
+      const btn = e.target?.closest?.('button');
+      if (!btn || !/حفظ التغييرات/.test(btn.textContent || '')) return;
+      setTimeout(async () => {
+        let cfg = {};
+        try { cfg = JSON.parse(localStorage.getItem(KEY_STORAGE) || '{}'); } catch {}
+        if (!sb?.from) return;
+        await sb.from('store_settings').upsert({ id: 'main', data: cfg, updated_at: new Date().toISOString() }).catch(() => {});
+      }, 200);
     }, true);
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
-    }
+    syncFromCloud();
+  })();
+  </script>
+  <script>
+  (() => {
+    const mountPromoBar = () => {
+      if (document.getElementById('vlPromoBar')) return;
+      if (/الطلبيات|العدادات\s*\/\s*الإعدادات|نشر المنتج/.test(document.body.innerText || '')) return;
 
-    mountSplash();
-    setInterval(() => { mountShopExtras(); mountPerfumeGrid(); mountStoreSettings(); }, 700);
+      const anchor = document.querySelector('#vlStoreSearchWrap') || document.querySelector('main');
+      if (!anchor) return;
+
+      const bar = document.createElement('div');
+      bar.id = 'vlPromoBar';
+      bar.style.cssText = 'max-width:680px;margin:8px auto 12px;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(212,175,55,.22),rgba(124,58,237,.22));border:1px solid rgba(212,175,55,.35);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px';
+      bar.innerHTML = `
+        <span>✨ عرض اليوم: توصيل سريع عبر Noest Express (مجاني ابتداءً من 6,000 دج)</span>
+        <button id="vlPromoFilter" type="button" style="padding:6px 10px;border-radius:9px;border:0;background:#d4af37;color:#090a0f;font-weight:800;cursor:pointer;white-space:nowrap">العطور</button>`;
+      anchor.before(bar);
+
+      bar.querySelector('#vlPromoFilter').onclick = () => {
+        const btn = Array.from(document.querySelectorAll('button,a')).find(el => (el.textContent || '').trim() === 'عطور');
+        btn?.click();
+      };
+    };
+
+    setInterval(mountPromoBar, 900);
+  })();
+  </script>
+  <script>
+  (() => {
+    const THRESHOLD = 6000;
+    const applyFreeShipping = () => {
+      const dialog = document.querySelector('[role="dialog"], .modal, form, section');
+      if (!dialog) return;
+      const text = dialog.innerText || '';
+      const m = text.match(/(\d[\d\s]{2,})\s*دج/);
+      if (!m) return;
+      const subtotal = Number(m[1].replace(/\s+/g, ''));
+      if (Number.isNaN(subtotal) || subtotal < THRESHOLD) return;
+
+      dialog.querySelectorAll('input, select, span, div, p, strong').forEach((el) => {
+        const label = `${el.id || ''} ${el.name || ''} ${el.textContent || ''}`;
+        if (/توصيل|شحن|livraison|shipping/i.test(label) && el.children.length === 0 && /\d+\s*دج/.test(el.textContent || '')) {
+          el.textContent = 'مجاني (0 دج)';
+        }
+      });
+    };
+    setInterval(applyFreeShipping, 800);
+  })();
+  </script>
+  <script>
+  (() => {
+    const THRESHOLD = 6000;
+    const mountQtySafe = () => {
+      const modal = document.querySelector('[role="dialog"], .modal, .order-modal');
+      if (!modal) return;
+      const totalEl = Array.from(modal.querySelectorAll('*')).find(el =>
+        el.children.length === 0 && /المجموع\s*[:：]?\s*\d+/.test(el.textContent || '')
+      );
+      if (!totalEl || !totalEl.parentElement) return;
+
+      const modalSig = (modal.querySelector('h3')?.textContent || '').trim();
+      if (modal.dataset.vlQtySig !== modalSig) {
+        modal.dataset.vlQtySig = modalSig;
+        modal.dataset.vlQty = '1';
+        const match = (totalEl.textContent || '').replace(/\s+/g, '').match(/(\d{3,6})/);
+        modal.dataset.vlBasePrice = match ? String(Number(match[1])) : '0';
+      }
+
+      const unitPrice = Number(modal.dataset.vlBasePrice || 0);
+      if (!unitPrice) return;
+
+      let bar = modal.querySelector('#vlQtyBar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'vlQtyBar';
+        bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:8px 12px;border-radius:12px;background:#151621;border:1px solid rgba(255,255,255,.14);color:#fff';
+        bar.innerHTML = `
+          <span style="font-size:13px;font-weight:700">الكمية</span>
+          <div style="display:flex;align-items:center;gap:10px">
+            <button id="vlQtyMinus" type="button" style="width:32px;height:32px;border-radius:8px;border:0;background:#2b2e42;color:#fff;font-weight:800;cursor:pointer">-</button>
+            <span id="vlQtyVal" style="min-width:24px;text-align:center;font-weight:800">1</span>
+            <button id="vlQtyPlus" type="button" style="width:32px;height:32px;border-radius:8px;border:0;background:#7c3aed;color:#fff;font-weight:800;cursor:pointer">+</button>
+          </div>`;
+        totalEl.parentElement.insertBefore(bar, totalEl);
+      }
+
+      let qty = Number(modal.dataset.vlQty || 1) || 1;
+      const render = () => {
+        modal.dataset.vlQty = String(qty);
+        const valEl = bar.querySelector('#vlQtyVal');
+        if (valEl) valEl.textContent = String(qty);
+        const sum = unitPrice * qty;
+        const shipNote = sum >= THRESHOLD ? ' — توصيل مجاني (0 دج)' : '';
+        const nextText = `المجموع: ${sum.toLocaleString('fr-DZ')} دج${shipNote}`;
+        if (totalEl.textContent !== nextText) totalEl.textContent = nextText;
+      };
+
+      bar.querySelector('#vlQtyMinus').onclick = () => { qty = Math.max(1, qty - 1); render(); };
+      bar.querySelector('#vlQtyPlus').onclick = () => { qty += 1; render(); };
+      render();
+    };
+
+    setInterval(mountQtySafe, 600);
   })();
   </script>
 </body>
