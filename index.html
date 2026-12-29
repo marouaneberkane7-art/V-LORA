@@ -810,6 +810,54 @@
     }
   };
 
-  setInterval(upgradeColors, 500);
+  const fixColorPills = () => {
+    const box = document.getElementById('editBox');
+    if (!box) return;
+    const btns = Array.from(box.querySelectorAll('[data-color]'));
+    if (!btns.length) return;
+    const row = btns[0].parentElement;
+    if (!row) return;
+
+    const rawText = btns.map(b => b.dataset.color || b.textContent || '').join(',');
+    const prod = (window.prodsCache || []).find(p => {
+      const h3 = box.querySelector('#cTitle, h3')?.textContent || '';
+      return p.nom && h3.includes(p.nom);
+    });
+    const dbColor = String(prod?.couleur || '').split('|QUAL:')[0];
+    const src = dbColor.startsWith('CLR_OPT:') ? dbColor : (rawText.includes('CLR_OPT:') ? rawText : '');
+    if (!src) return;
+
+    const sig = src + '|' + btns.length;
+    if (row.dataset.vlClrSig === sig) return;
+    row.dataset.vlClrSig = sig;
+
+    const cleaned = src.replace(/^CLR_OPT:/, '').split(',').map(part => {
+      const [name, hex, encImg] = part.split('~');
+      const n = (name || '').trim();
+      if (!n || n.includes('|QUAL:')) return null;
+      return {
+        name: n,
+        hex: /^#[0-9a-f]{3,8}$/i.test((hex || '').trim()) ? hex.trim() : '#7c3aed',
+        img: decodeURIComponent(encImg || '')
+      };
+    }).filter(Boolean);
+    if (!cleaned.length) return;
+
+    row.innerHTML = cleaned.map((e, i) => `
+      <button type="button" class="pill ${i===0?'active':''}" data-color="${e.name}" data-img="${e.img}" style="display:inline-flex;align-items:center;gap:7px">
+        <span style="width:14px;height:14px;border-radius:999px;background:${e.hex};border:1px solid rgba(255,255,255,.45);display:inline-block;flex-shrink:0"></span>
+        <span>${e.name}</span>
+      </button>
+    `).join('');
+
+    row.querySelectorAll('[data-color]').forEach(b => b.addEventListener('click', () => {
+      row.querySelectorAll('[data-color]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      const mainImg = box.querySelector('#cMainImg');
+      if (b.dataset.img && mainImg) mainImg.src = b.dataset.img;
+    }));
+  };
+
+  setInterval(() => { upgradeColors(); fixColorPills(); }, 300);
 })();
 </script>
