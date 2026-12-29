@@ -938,3 +938,59 @@
   </script>
 </body>
 </html>
+  <script>
+  (() => {
+    const DEFAULTS = {
+      ig: 'https://www.instagram.com/boutique_fifi9',
+      fb: 'https://www.facebook.com/share/1C8kbB2VKR',
+      tt: 'https://www.tiktok.com/@boutique_fifi9',
+      tg: ''
+    };
+    const toUrl = (k, val) => {
+      const v = (val || '').trim();
+      if (!v) return DEFAULTS[k] || '';
+      if (/^https?:\/\//i.test(v)) return v;
+      const h = v.replace(/^@/, '');
+      if (k === 'tt') return `https://www.tiktok.com/@${h}`;
+      if (k === 'ig') return `https://www.instagram.com/${h}`;
+      if (k === 'tg') return `https://t.me/${h}`;
+      return `https://www.facebook.com/${h}`;
+    };
+    const renderLinks = () => {
+      let cfg = {};
+      try { cfg = JSON.parse(localStorage.getItem('vl_store_cfg') || '{}'); } catch {}
+      const items = [
+        cfg.tt && { label: 'TikTok', href: toUrl('tt', cfg.tt), bg: '#111' },
+        cfg.fb && { label: 'Facebook', href: toUrl('fb', cfg.fb), bg: '#1877f2' },
+        cfg.ig && { label: 'Instagram', href: toUrl('ig', cfg.ig), bg: '#d6249f' },
+        cfg.tg && { label: 'Telegram', href: toUrl('tg', cfg.tg), bg: '#0284c7' }
+      ].filter(Boolean);
+
+      const shop = document.getElementById('shopScreen');
+      if (shop && !shop.classList.contains('hidden')) {
+        let bar = document.getElementById('vlShopSocials');
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'vlShopSocials';
+          bar.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:14px 12px 96px';
+          shop.appendChild(bar);
+        }
+        bar.innerHTML = items.map(x =>
+          `<a href="${x.href}" target="_blank" rel="noopener" style="padding:8px 14px;border-radius:10px;background:${x.bg};color:#fff;text-decoration:none;font-weight:700;font-size:13px">${x.label}</a>`
+        ).join('');
+      }
+
+      const box = document.getElementById('editBox');
+      if (box && box.querySelector('#cSubmit') && !box.querySelector('[data-vl-socials]')) {
+        const s = document.createElement('div');
+        s.dataset.vlSocials = '1';
+        s.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px';
+        s.innerHTML = items.map(x =>
+          `<a href="${x.href}" target="_blank" rel="noopener" class="hdr-btn">${x.label}</a>`
+        ).join('');
+        box.appendChild(s);
+      }
+    };
+    setInterval(renderLinks, 600);
+  })();
+  </script>
