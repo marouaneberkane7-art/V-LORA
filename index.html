@@ -783,33 +783,41 @@
   const FREE_SHIP = 6000;
   const parseNum = s => Number(String(s || '').replace(/[^\d]/g, '') || 0);
 
-  const patchAddProduct = () => {
-    if (typeof window.addProduct !== 'function' || window.addProduct.__vlVideoFix) return;
-    const orig = window.addProduct;
-    window.addProduct = async function (...args) {
+  const captureBeforePublish = () => {
+    const btn = Array.from(document.querySelectorAll('#tabAdd button')).find(b => /نشر المنتج/.test(b.textContent || ''));
+    if (!btn || btn.__vlQualCap) return;
+    btn.__vlQualCap = true;
+
+    btn.addEventListener('click', () => {
+      const nom = (document.getElementById('pNom')?.value || '').trim();
       const rows = Array.from(document.querySelectorAll('#vlQualRows > div')).map(r => {
-        const n = r.querySelector('.q-name')?.value.trim();
+        const n = (r.querySelector('.q-name')?.value || '').trim();
         const p = parseNum(r.querySelector('.q-price')?.value);
         return n && p > 0 ? `${n}:${p}` : '';
       }).filter(Boolean);
-      const qualSpec = rows.join(',');
-      const nom = document.getElementById('pNom')?.value.trim();
-
-      await orig.apply(this, args);
-
-      if (qualSpec && nom && window.sb) {
-        const { data } = await window.sb.from('produits').select('id,couleur').eq('nom', nom).order('cree', { ascending: false }).limit(1);
-        const row = data?.[0];
-        if (row) {
-          const base = String(row.couleur || '').split('|QUAL:')[0].trim();
-          await window.sb.from('produits').update({ couleur: `${base}|QUAL:${qualSpec}` }).eq('id', row.id);
-        }
-      }
-    };
-    window.addProduct.__vlVideoFix = true;
+      window.__vlPendingQual = { nom, spec: rows.join(',') };
+    }, true);
   };
 
-  const patchModal = () => {
+  const watchPublishMsg = () => {
+    const msg = document.getElementById('addMsg');
+    const q = window.__vlPendingQual;
+    if (!msg || !q || !q.spec || !q.nom || !window.sb) return;
+    if (!/تم نشر/i.test(msg.textContent || '')) return;
+    if (msg.dataset.vlQualSaved === q.nom + '|' + q.spec) return;
+    msg.dataset.vlQualSaved = q.nom + '|' + q.spec;
+
+    (async () => {
+      const { data } = await window.sb.from('produits').select('id,couleur').eq('nom', q.nom).order('cree', { ascending: false }).limit(1);
+      const row = data?.[0];
+      if (!row) return;
+      const base = String(row.couleur || '').split('|QUAL:')[0].trim();
+      await window.sb.from('produits').update({ couleur: `${base}|QUAL:${q.spec}` }).eq('id', row.id);
+      if (typeof window.refreshAll === 'function') window.refreshAll();
+    })();
+  };
+
+  const syncModalQualAndTotal = () => {
     const box = document.getElementById('editBox');
     if (!box || !box.querySelector('#cSubmit')) return;
 
@@ -817,63 +825,45 @@
     const prod = (window.prodsCache || []).find(p => p.nom && title.includes(p.nom));
     const baseProdPrice = parseNum(prod?.prix) || parseNum(title.split('—')[1]);
 
-    const rawColor = String(prod?.couleur || '');
-    const match = rawColor.match(/\|QUAL:(.+)$/);
-    const quals = (match ? match[1] : 'قطن:500,بلاستيك:300').split(',').map(x => {
+    const m = String(prod?.couleur || '').match(/\|QUAL:(.+)$/);
+    const quals = (m ? m[1] : '').split(',').map(x => {
       const [label, price] = x.split(':').map(s => s.trim());
       return label && parseNum(price) > 0 ? { label, price: parseNum(price) } : null;
     }).filter(Boolean);
 
-    let qualWrap = box.querySelector('[data-vl-qual-fixed]');
-    if (!qualWrap && quals.length) {
-      box.querySelector('[data-vl-qual-row]')?.remove();
-      const colorRow = box.querySelector('[data-color]')?.parentElement;
-      qualWrap = document.createElement('div');
-      qualWrap.dataset.vlQualFixed = '1';
-      qualWrap.innerHTML = `
+    if (quals.length && !box.querySelector('[data-vl-qual-clean]')) {
+      box.querySelectorAll('[data-vl-qual-row],[data-vl-qual-fixed]').forEach(el => el.remove());
+      const anchor = box.querySelector('[data-color]')?.parentElement || box.querySelector('#cNom');
+      const wrap = document.createElement('div');
+      wrap.dataset.vlQualClean = '1';
+      wrap.innerHTML = `
         <div class="muted" style="margin-top:8px">نوع الجودة والسعر</div>
-        <div class="pill-row">${quals.map((q, i) => `<button type="button" class="pill ${i === 0 ? 'active' : ''}" data-qname="${q.label}" data-qprice="${q.price}">${q.label} — ${q.price.toLocaleString('fr-DZ')} دج</button>`).join('')}</div>
+        <div class="pill-row">${quals.map((q, i) => `<button type="button" class="pill ${i === 0 ? 'active' : ''}" data-qprice="${q.price}">${q.label} — ${q.price.toLocaleString('fr-DZ')} دج</button>`).join('')}</div>
       `;
-      (colorRow || box.querySelector('#cNom')).after(qualWrap);
-    }
-
-    const recalcExact = () => {
-      const activeQ = box.querySelector('[data-vl-qual-fixed] .pill.active');
-      const qPrice = parseNum(activeQ?.dataset.qprice);
-      const qty = Math.max(1, parseNum(box.querySelector('#cQtyVal')?.textContent) || 1);
-      const wName = box.querySelector('#cWilaya')?.value;
-      const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
-      const isBur = box.querySelector('#cBur')?.classList.contains('active');
-      const baseShip = isBur ? parseNum(w.bureau) || 400 : parseNum(w.domicile) || 600;
-      const subtotal = (baseProdPrice + qPrice) * qty;
-      const ship = subtotal >= FREE_SHIP ? 0 : baseShip;
-      const shipEl = box.querySelector('#cShipInfo');
-      const totalEl = box.querySelector('#cTotal');
-      if (shipEl) shipEl.textContent = ship === 0 ? 'التوصيل: مجاني (0 دج)' : `التوصيل: ${ship.toLocaleString('fr-DZ')} دج`;
-      if (totalEl) totalEl.textContent = `المجموع: ${(subtotal + ship).toLocaleString('fr-DZ')} دج`;
-    };
-
-    if (qualWrap && !qualWrap.dataset.bound) {
-      qualWrap.dataset.bound = '1';
-      qualWrap.querySelectorAll('.pill').forEach(btn => btn.addEventListener('click', () => {
-        qualWrap.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
-        btn.classList.add('active');
-        recalcExact();
+      anchor.after(wrap);
+      wrap.querySelectorAll('.pill').forEach(b => b.addEventListener('click', () => {
+        wrap.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
       }));
     }
 
-    ['#cQtyMinus','#cQtyPlus','#cWilaya','#cDom','#cBur'].forEach(sel => {
-      const el = box.querySelector(sel);
-      if (el && !el.dataset.vlRecalc) {
-        el.dataset.vlRecalc = '1';
-        el.addEventListener('click', () => setTimeout(recalcExact, 20));
-        el.addEventListener('change', () => setTimeout(recalcExact, 20));
-      }
-    });
+    const qPrice = parseNum(box.querySelector('[data-vl-qual-clean] .pill.active')?.dataset.qprice);
+    const qty = Math.max(1, parseNum(box.querySelector('#cQtyVal')?.textContent) || 1);
+    const wName = box.querySelector('#cWilaya')?.value;
+    const w = (window.wilayasCache || []).find(x => x.wilaya === wName) || { domicile: 600, bureau: 400 };
+    const isBur = box.querySelector('#cBur')?.classList.contains('active');
+    const baseShip = isBur ? (parseNum(w.bureau) || 400) : (parseNum(w.domicile) || 600);
+    const subtotal = (baseProdPrice + qPrice) * qty;
+    const ship = subtotal >= FREE_SHIP ? 0 : baseShip;
 
-    recalcExact();
+    const shipEl = box.querySelector('#cShipInfo');
+    const totalEl = box.querySelector('#cTotal');
+    const nextShip = ship === 0 ? 'التوصيل: مجاني (0 دج)' : `التوصيل: ${ship.toLocaleString('fr-DZ')} دج`;
+    const nextTotal = `المجموع: ${(subtotal + ship).toLocaleString('fr-DZ')} دج`;
+    if (shipEl && shipEl.textContent !== nextShip) shipEl.textContent = nextShip;
+    if (totalEl && totalEl.textContent !== nextTotal) totalEl.textContent = nextTotal;
   };
 
-  setInterval(() => { patchAddProduct(); patchModal(); }, 400);
+  setInterval(() => { captureBeforePublish(); watchPublishMsg(); syncModalQualAndTotal(); }, 400);
 })();
 </script>
