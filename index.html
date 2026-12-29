@@ -1707,17 +1707,21 @@ if ('serviceWorker' in navigator) {
   setInterval(setAdminVisibility, 600);
 })();
 </script>
-let taps = 0, lastTap = 0;
-document.addEventListener('click', (e) => {
-  const hit = e.target?.closest?.('header img, header .brand, header .logo, [data-vl-logo]');
-  if (!hit) return;
-  const now = Date.now();
-  taps = now - lastTap < 700 ? taps + 1 : 1;
-  lastTap = now;
-  if (taps >= 5) {
-    taps = 0;
-    sessionStorage.setItem('vl_admin_ok', '1');
-    location.hash = '#admin';
-    location.reload();
-  }
-}, true);
+<script>
+(() => {
+  let taps = 0, lastTap = 0;
+  document.addEventListener('click', (e) => {
+    const hit = e.target?.closest?.('header img, header .brand, header .logo, [data-vl-logo]');
+    if (!hit) return;
+    const now = Date.now();
+    taps = now - lastTap < 700 ? taps + 1 : 1;
+    lastTap = now;
+    if (taps >= 5) {
+      taps = 0;
+      sessionStorage.setItem('vl_admin_ok', '1');
+      location.hash = '#admin';
+      location.reload();
+    }
+  }, true);
+})();
+</script>
