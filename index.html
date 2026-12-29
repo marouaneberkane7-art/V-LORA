@@ -1520,23 +1520,27 @@ if ('serviceWorker' in navigator) {
 </script>
 <script>
 (() => {
-  document.addEventListener('click', (e) => {
-    const btn = e.target?.closest?.('button');
-    if (!btn || !/حفظ التغييرات/.test(btn.textContent || '')) return;
-    setTimeout(() => {
-      let cfg = {};
-      try { cfg = JSON.parse(localStorage.getItem('vl_store_cfg') || '{}'); } catch {}
-      if (cfg.name) {
-        document.querySelectorAll('header h1, header .brand, header .logo, [data-vl-name]').forEach(el => {
-          if (!el.querySelector('img')) el.textContent = cfg.name;
-        });
-      }
-      if (cfg.desc) {
-        document.querySelectorAll('.announcement, .topbar, [class*="welcome"], [class*="banner"]').forEach(el => {
-          if (el.children.length === 0) el.textContent = cfg.desc;
-        });
-      }
-    }, 120);
-  }, true);
+  const KEY = 'vl_store_cfg';
+  const patchSave = () => {
+    document.querySelectorAll('button').forEach((btn) => {
+      if (btn.dataset.vlCfgPatched || !/حفظ التغييرات/.test(btn.textContent || '')) return;
+      btn.dataset.vlCfgPatched = '1';
+      btn.addEventListener('click', () => {
+        const panel = btn.closest('section, div, form') || document;
+        const val = (sel) => (panel.querySelector(sel)?.value || '').trim();
+        const next = {
+          name: val('#cfgName') || 'VÉLORA',
+          phone: val('#cfgPhone'),
+          desc: val('#cfgDesc'),
+          ig: val('#cfgIg'),
+          fb: val('#cfgFb'),
+          tt: val('#cfgTt'),
+          tg: val('#cfgTg')
+        };
+        try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
+      }, true);
+    });
+  };
+  setInterval(patchSave, 800);
 })();
 </script>
