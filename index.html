@@ -1668,38 +1668,3 @@ if ('serviceWorker' in navigator) {
   setInterval(mountQty, 600);
 })();
 </script>
-<script>
-(() => {
-  const ADMIN_HASH = '#admin';
-  let unlocked = location.hash === ADMIN_HASH || sessionStorage.getItem('vl_admin_ok') === '1';
-
-  const setAdminVisibility = () => {
-    const show = unlocked || location.hash === ADMIN_HASH;
-    document.querySelectorAll('button, a, [role="tab"]').forEach((el) => {
-      const txt = (el.textContent || '').trim();
-      if (/^الإدارة$|^admin$/i.test(txt)) {
-        el.style.display = show ? '' : 'none';
-      }
-    });
-  };
-
-  let taps = 0, lastTap = 0;
-  document.addEventListener('click', (e) => {
-    const hit = e.target?.closest?.('header img, header .brand, header .logo, [data-vl-logo]');
-    if (!hit) return;
-    const now = Date.now();
-    taps = now - lastTap < 700 ? taps + 1 : 1;
-    lastTap = now;
-    if (taps >= 5) {
-      taps = 0;
-      unlocked = true;
-      sessionStorage.setItem('vl_admin_ok', '1');
-      location.hash = ADMIN_HASH;
-      setAdminVisibility();
-      alert('تم إظهار الإدارة');
-    }
-  }, true);
-
-  setInterval(setAdminVisibility, 600);
-})();
-</script>
