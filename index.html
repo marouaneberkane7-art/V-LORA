@@ -1683,28 +1683,23 @@ if ('serviceWorker' in navigator) {
     });
   };
 
-  window.addEventListener('hashchange', () => {
-    if (location.hash === ADMIN_HASH) {
+  let taps = 0, lastTap = 0;
+  document.addEventListener('click', (e) => {
+    const hit = e.target?.closest?.('header img, header .brand, header .logo, [data-vl-logo]');
+    if (!hit) return;
+    const now = Date.now();
+    taps = now - lastTap < 700 ? taps + 1 : 1;
+    lastTap = now;
+    if (taps >= 5) {
+      taps = 0;
       unlocked = true;
       sessionStorage.setItem('vl_admin_ok', '1');
+      location.hash = ADMIN_HASH;
+      setAdminVisibility();
+      alert('تم إظهار الإدارة');
     }
-    setAdminVisibility();
-  });
-
-  document.addEventListener('DOMContentLoaded', () => {
-    const brand = document.querySelector('header .brand, header .logo, [data-vl-logo], header a');
-    if (brand && !brand.dataset.vlLongPress) {
-      brand.dataset.vlLongPress = '1';
-      let timer = null;
-      const start = () => { timer = setTimeout(() => { unlocked = true; sessionStorage.setItem('vl_admin_ok', '1'); setAdminVisibility(); alert('تم إظهار الإدارة'); }, 1200); };
-      const cancel = () => clearTimeout(timer);
-      brand.addEventListener('pointerdown', start);
-      brand.addEventListener('pointerup', cancel);
-      brand.addEventListener('pointerleave', cancel);
-    }
-  });
+  }, true);
 
   setInterval(setAdminVisibility, 600);
 })();
 </script>
-
