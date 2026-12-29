@@ -1544,3 +1544,37 @@ if ('serviceWorker' in navigator) {
   setInterval(patchSave, 800);
 })();
 </script>
+<script>
+(() => {
+  const URL = 'https://szzssvhvletpoodgpngt.supabase.co';
+  const KEY_STORAGE = 'vl_store_cfg';
+  const sb = window.supabase || window.sb;
+
+  const syncFromCloud = async () => {
+    const anonKey = window.SB_KEY || '';
+    if (!anonKey) return;
+    try {
+      const r = await fetch(`${URL}/rest/v1/store_settings?id=eq.main&select=data`, {
+        headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` }
+      });
+      const rows = r.ok ? await r.json() : [];
+      if (rows?.[0]?.data) {
+        localStorage.setItem(KEY_STORAGE, JSON.stringify(rows[0].data));
+      }
+    } catch {}
+  };
+
+  document.addEventListener('click', async (e) => {
+    const btn = e.target?.closest?.('button');
+    if (!btn || !/حفظ التغييرات/.test(btn.textContent || '')) return;
+    setTimeout(async () => {
+      let cfg = {};
+      try { cfg = JSON.parse(localStorage.getItem(KEY_STORAGE) || '{}'); } catch {}
+      if (!sb?.from) return;
+      await sb.from('store_settings').upsert({ id: 'main', data: cfg, updated_at: new Date().toISOString() }).catch(() => {});
+    }, 200);
+  }, true);
+
+  syncFromCloud();
+})();
+</script>
