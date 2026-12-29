@@ -1578,3 +1578,29 @@ if ('serviceWorker' in navigator) {
   syncFromCloud();
 })();
 </script>
+<script>
+(() => {
+  const mountPromoBar = () => {
+    if (document.getElementById('vlPromoBar')) return;
+    if (/الطلبيات|العدادات\s*\/\s*الإعدادات|نشر المنتج/.test(document.body.innerText || '')) return;
+
+    const anchor = document.querySelector('#vlStoreSearchWrap') || document.querySelector('main');
+    if (!anchor) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'vlPromoBar';
+    bar.style.cssText = 'max-width:680px;margin:8px auto 12px;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(212,175,55,.22),rgba(124,58,237,.22));border:1px solid rgba(212,175,55,.35);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px';
+    bar.innerHTML = `
+      <span>✨ عرض اليوم: توصيل سريع عبر Noest Express (مجاني ابتداءً من 6,000 دج)</span>
+      <button id="vlPromoFilter" type="button" style="padding:6px 10px;border-radius:9px;border:0;background:#d4af37;color:#090a0f;font-weight:800;cursor:pointer;white-space:nowrap">العطور</button>`;
+    anchor.before(bar);
+
+    bar.querySelector('#vlPromoFilter').onclick = () => {
+      const btn = Array.from(document.querySelectorAll('button,a')).find(el => (el.textContent || '').trim() === 'عطور');
+      btn?.click();
+    };
+  };
+
+  setInterval(mountPromoBar, 900);
+})();
+</script>
