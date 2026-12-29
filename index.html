@@ -612,5 +612,37 @@
     const { data: sess } = await sb.auth.getSession();
     if (sess?.session) showApp(); else openShop();
   </script>
-</body>
-</html>
+<script>
+(() => {
+  const mountCodeField = () => {
+    const marque = document.getElementById('pMarque');
+    if (!marque || document.getElementById('pCode')) return;
+    const inp = document.createElement('input');
+    inp.id = 'pCode';
+    inp.placeholder = 'Code produit';
+    inp.dir = 'ltr';
+    marque.after(inp);
+
+    const origInsert = window.sb?.from?.bind(window.sb);
+    if (typeof window.addProduct === 'function' && !window.addProduct.__vlCodeHook) {
+      const origAdd = window.addProduct;
+      window.addProduct = async function (...args) {
+        const descEl = document.getElementById('pDescShort');
+        const code = (document.getElementById('pCode')?.value || '').trim();
+        const prevDesc = descEl ? descEl.value : '';
+        if (code && descEl && !descEl.value.includes(code)) {
+          descEl.value = prevDesc ? `${prevDesc} — Code: ${code}` : `Code: ${code}`;
+        }
+        await origAdd.apply(this, args);
+        if (descEl) descEl.value = prevDesc;
+        const codeEl = document.getElementById('pCode');
+        if (codeEl && /تم نشر/i.test(document.getElementById('addMsg')?.textContent || '')) codeEl.value = '';
+      };
+      window.addProduct.__vlCodeHook = true;
+    }
+    void origInsert;
+  };
+  setInterval(mountCodeField, 500);
+})();
+</script>
+
