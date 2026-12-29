@@ -1518,3 +1518,25 @@ if ('serviceWorker' in navigator) {
   setInterval(mountApkBtn, 1000);
 })();
 </script>
+<script>
+(() => {
+  document.addEventListener('click', (e) => {
+    const btn = e.target?.closest?.('button');
+    if (!btn || !/حفظ التغييرات/.test(btn.textContent || '')) return;
+    setTimeout(() => {
+      let cfg = {};
+      try { cfg = JSON.parse(localStorage.getItem('vl_store_cfg') || '{}'); } catch {}
+      if (cfg.name) {
+        document.querySelectorAll('header h1, header .brand, header .logo, [data-vl-name]').forEach(el => {
+          if (!el.querySelector('img')) el.textContent = cfg.name;
+        });
+      }
+      if (cfg.desc) {
+        document.querySelectorAll('.announcement, .topbar, [class*="welcome"], [class*="banner"]').forEach(el => {
+          if (el.children.length === 0) el.textContent = cfg.desc;
+        });
+      }
+    }, 120);
+  }, true);
+})();
+</script>
