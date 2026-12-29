@@ -1604,3 +1604,25 @@ if ('serviceWorker' in navigator) {
   setInterval(mountPromoBar, 900);
 })();
 </script>
+<script>
+(() => {
+  const THRESHOLD = 6000;
+  const applyFreeShipping = () => {
+    const dialog = document.querySelector('[role="dialog"], .modal, form, section');
+    if (!dialog) return;
+    const text = dialog.innerText || '';
+    const m = text.match(/(\d[\d\s]{2,})\s*دج/);
+    if (!m) return;
+    const subtotal = Number(m[1].replace(/\s+/g, ''));
+    if (Number.isNaN(subtotal) || subtotal < THRESHOLD) return;
+
+    dialog.querySelectorAll('input, select, span, div, p, strong').forEach((el) => {
+      const label = `${el.id || ''} ${el.name || ''} ${el.textContent || ''}`;
+      if (/توصيل|شحن|livraison|shipping/i.test(label) && el.children.length === 0 && /\d+\s*دج/.test(el.textContent || '')) {
+        el.textContent = 'مجاني (0 دج)';
+      }
+    });
+  };
+  setInterval(applyFreeShipping, 800);
+})();
+</script>
