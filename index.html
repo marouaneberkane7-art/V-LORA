@@ -1518,20 +1518,3 @@ if ('serviceWorker' in navigator) {
   setInterval(mountApkBtn, 1000);
 })();
 </script>
-<script>
-(() => {
-  const BG_URL = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/bg-bf.jpg';
-  const mount = () => {
-    if (!document.body || document.getElementById('vlBgLayer')) return;
-    const layer = document.createElement('div');
-    layer.id = 'vlBgLayer';
-    layer.style.cssText = `position:fixed;inset:0;z-index:0;pointer-events:none;background:#161215 url("${BG_URL}") center/cover no-repeat;filter:brightness(.48) contrast(1.04)`;
-    document.body.prepend(layer);
-    const style = document.createElement('style');
-    style.textContent = `body > *:not(#vlBgLayer):not(#vlSplash){position:relative;z-index:1}body:not(.light-mode),body:not(.light-mode) main{background:transparent!important}`;
-    document.head.appendChild(style);
-  };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
-  else mount();
-})();
-</script>
