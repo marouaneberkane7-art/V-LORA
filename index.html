@@ -645,4 +645,90 @@
   setInterval(mountCodeField, 500);
 })();
 </script>
+<script>
+(() => {
+  const mountQualityAdmin = () => {
+    const colorInp = document.getElementById('pCouleur');
+    if (!colorInp || document.getElementById('pQuality')) return;
+    const qInp = document.createElement('input');
+    qInp.id = 'pQuality';
+    qInp.placeholder = 'نوع الجودة (مثال: بلاستيك,زجاج)';
+    colorInp.after(qInp);
+
+    if (typeof window.addProduct === 'function' && !window.addProduct.__vlQualHook) {
+      const origAdd = window.addProduct;
+      window.addProduct = async function (...args) {
+        const q = (document.getElementById('pQuality')?.value || '').trim();
+        const prevC = colorInp.value;
+        if (q) colorInp.dataset.vlQual = q;
+        await origAdd.apply(this, args);
+        if (q && window.sb) {
+          const nom = (document.getElementById('pNom')?.value || '').trim() || colorInp.dataset.vlLastNom;
+          if (nom) {
+            const { data } = await window.sb.from('produits').select('id,couleur').eq('nom', nom).order('id', { ascending: false }).limit(1);
+            const row = data?.[0];
+            if (row && !String(row.couleur || '').includes('QUAL:')) {
+              const base = String(row.couleur || prevC || '').trim();
+              await window.sb.from('produits').update({ couleur: `${base}|QUAL:${q}` }).eq('id', row.id);
+            }
+          }
+        }
+        colorInp.dataset.vlLastNom = (document.getElementById('pNom')?.value || '').trim();
+        if (/تم نشر/i.test(document.getElementById('addMsg')?.textContent || '')) qInp.value = '';
+      };
+      window.addProduct.__vlQualHook = true;
+    }
+  };
+
+  const mountQualityModal = () => {
+    const box = document.getElementById('editBox');
+    const colorBtn = box?.querySelector('[data-color]');
+    if (!box || !colorBtn || box.querySelector('[data-vl-qual-row]')) return;
+
+    const title = (box.querySelector('#cTitle, h3')?.textContent || '');
+    const prod = (window.prodsCache || []).find(p => p.nom && title.includes(p.nom));
+    const rawColor = String(prod?.couleur || '');
+    const match = rawColor.match(/\|QUAL:(.+)$/);
+    const quals = (match ? match[1] : 'بلاستيك,أسود').split(',').map(s => s.trim()).filter(Boolean);
+    if (!quals.length) return;
+
+    const colorRow = colorBtn.parentElement;
+    colorRow.querySelectorAll('[data-color]').forEach(b => {
+      b.textContent = String(b.dataset.color || '').replace(/\|QUAL:.+$/, '');
+      b.dataset.color = b.textContent;
+    });
+
+    const wrap = document.createElement('div');
+    wrap.dataset.vlQualRow = '1';
+    wrap.innerHTML = `
+      <div class="muted" style="margin-top:8px">نوع الجودة</div>
+      <div class="pill-row">${quals.map((q, i) => `<button type="button" class="pill ${i === 0 ? 'active' : ''}" data-qual="${q}">${q}</button>`).join('')}</div>
+    `;
+    colorRow.after(wrap);
+
+    let selQual = quals[0];
+    wrap.querySelectorAll('[data-qual]').forEach(btn => btn.addEventListener('click', () => {
+      wrap.querySelectorAll('[data-qual]').forEach(x => x.classList.remove('active'));
+      btn.classList.add('active');
+      selQual = btn.dataset.qual;
+    }));
+
+    const submit = box.querySelector('#cSubmit');
+    if (submit && !submit.__vlQualBound) {
+      submit.__vlQualBound = true;
+      submit.addEventListener('click', () => {
+        const activeColor = box.querySelector('[data-color].active')?.dataset.color || '';
+        const addr = box.querySelector('#cAddr');
+        if (addr && selQual && !addr.value.includes(selQual)) {
+          addr.dataset.vlPrev = addr.value;
+          addr.value = addr.value ? `${addr.value} (${activeColor} - ${selQual})` : `${activeColor} - ${selQual}`;
+          setTimeout(() => { if (addr.dataset.vlPrev !== undefined) addr.value = addr.dataset.vlPrev; }, 1200);
+        }
+      }, true);
+    }
+  };
+
+  setInterval(() => { mountQualityAdmin(); mountQualityModal(); }, 500);
+})();
+</script>
 
