@@ -999,3 +999,25 @@
     setInterval(renderLinks, 600);
   })();
   </script>
+<script>
+(() => {
+  const fixTt = () => {
+    try {
+      const cfg = JSON.parse(localStorage.getItem('vl_store_cfg') || '{}');
+      const tt = String(cfg.tt || '').trim();
+      if (!tt || !/^https?:\/\/(www\.)?tiktok\.com\//i.test(tt)) {
+        cfg.tt = 'https://www.tiktok.com/@boutique_fifi9';
+        localStorage.setItem('vl_store_cfg', JSON.stringify(cfg));
+      }
+    } catch {}
+    document.querySelectorAll('#vlSocialIcons a[aria-label="TikTok"], a[href*="tiktok"]').forEach(a => {
+      const h = a.getAttribute('href') || '';
+      if (!/^https?:\/\/(www\.)?tiktok\.com\//i.test(h)) {
+        a.href = 'https://www.tiktok.com/@boutique_fifi9';
+      }
+    });
+  };
+  fixTt();
+  setInterval(fixTt, 900);
+})();
+</script>
