@@ -977,4 +977,68 @@
   window.addEventListener('load', () => setTimeout(checkUpdate, 900));
 })();
 </script>
+<script>
+(() => {
+  const KEY = 'vl_old_prices_v1';
+  const loadMap = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
+  const saveMap = m => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch {} };
+
+  const mountOldPriceField = () => {
+    const prixInp = document.getElementById('pPrix');
+    if (!prixInp || document.getElementById('pOldPrix')) return;
+    const oldInp = document.createElement('input');
+    oldInp.id = 'pOldPrix';
+    oldInp.type = 'number';
+    oldInp.placeholder = 'السعر القديم (اختياري)';
+    prixInp.after(oldInp);
+
+    const btn = Array.from(document.querySelectorAll('#tabAdd button')).find(b => /نشر المنتج/.test(b.textContent || ''));
+    if (btn && !btn.__vlOldPriceHook) {
+      btn.__vlOldPriceHook = true;
+      btn.addEventListener('click', () => {
+        const nom = (document.getElementById('pNom')?.value || '').trim();
+        const oldP = Number(document.getElementById('pOldPrix')?.value || 0);
+        const curP = Number(prixInp.value || 0);
+        if (nom && oldP > curP && curP > 0) {
+          const map = loadMap();
+          map[nom.toLowerCase()] = oldP;
+          saveMap(map);
+        }
+      }, true);
+    }
+  };
+
+  const renderOldPrices = () => {
+    const map = loadMap();
+    document.querySelectorAll('#shopGrid .p-card').forEach(card => {
+      const name = (card.querySelector('b')?.textContent || '').trim().toLowerCase();
+      const priceEl = card.querySelector('.price');
+      if (!name || !priceEl || card.dataset.vlOldDone) return;
+      const oldP = map[name];
+      if (!oldP) return;
+      card.dataset.vlOldDone = '1';
+      const strike = document.createElement('div');
+      strike.style.cssText = 'font-size:12px;color:#94a3b8;text-decoration:line-through';
+      strike.textContent = new Intl.NumberFormat('fr-DZ').format(oldP) + ' دج';
+      priceEl.after(strike);
+    });
+
+    const box = document.getElementById('editBox');
+    const title = box?.querySelector('#cTitle, h3');
+    if (box && title && !box.dataset.vlOldModalDone) {
+      const txt = title.textContent || '';
+      const hit = Object.keys(map).find(k => txt.toLowerCase().includes(k));
+      if (hit) {
+        box.dataset.vlOldModalDone = '1';
+        const strike = document.createElement('div');
+        strike.style.cssText = 'font-size:13px;color:#94a3b8;text-decoration:line-through;margin-bottom:6px';
+        strike.textContent = 'السعر السابق: ' + new Intl.NumberFormat('fr-DZ').format(map[hit]) + ' دج';
+        title.after(strike);
+      }
+    }
+  };
+
+  setInterval(() => { mountOldPriceField(); renderOldPrices(); }, 500);
+})();
+</script>
 
