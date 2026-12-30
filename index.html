@@ -797,3 +797,18 @@
   </script>
 </body>
 </html>
+<script>
+(() => {
+  const RESET_KEY = 'vl_empty_once_v1';
+  if (!sessionStorage.getItem(RESET_KEY)) {
+    sessionStorage.setItem(RESET_KEY, '1');
+    ['vlSizeRows', 'vlColorRows', 'vlQualRows'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = '';
+    });
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update().catch(() => {}))).catch(() => {});
+  }
+})();
+</script>
