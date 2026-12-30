@@ -936,3 +936,44 @@
   }
 })();
 </script>
+<script>
+(() => {
+  const CURRENT_VERSION = '1.0.1';
+  const VERSION_URL = './version.json';
+
+  const showUpdateModal = (latestVer, apkUrl) => {
+    if (document.getElementById('vlUpdateModal')) return;
+    if (sessionStorage.getItem('vl_upd_dismissed_' + latestVer)) return;
+
+    const modal = document.createElement('div');
+    modal.id = 'vlUpdateModal';
+    modal.className = 'modal open';
+    modal.innerHTML = `
+      <div class="modal-box" style="text-align:center">
+        <div class="brand" style="font-size:20px;margin-bottom:6px">تحديث جديد متوفر</div>
+        <div class="muted" style="margin-bottom:14px">الإصدار ${latestVer} متاح الآن — حدّث التطبيق للحصول على أحدث المزايا.</div>
+        ${apkUrl ? `<a class="btn" style="display:block;text-decoration:none" href="${apkUrl}" target="_blank" rel="noopener">تحديث الآن</a>` : ''}
+        <button type="button" class="btn" style="background:#334155;margin-top:8px" id="vlLaterBtn">لاحقاً</button>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    modal.querySelector('#vlLaterBtn').onclick = () => {
+      sessionStorage.setItem('vl_upd_dismissed_' + latestVer, '1');
+      modal.remove();
+    };
+  };
+
+  const checkUpdate = async () => {
+    try {
+      const r = await fetch(`${VERSION_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!r.ok) return;
+      const info = await r.json();
+      if (info?.version && info.version !== CURRENT_VERSION) {
+        showUpdateModal(info.version, info.apk_url || '');
+      }
+    } catch {}
+  };
+
+  window.addEventListener('load', () => setTimeout(checkUpdate, 900));
+})();
+</script>
