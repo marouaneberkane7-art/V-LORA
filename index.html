@@ -154,13 +154,46 @@
           <input id="pPrix" type="number" placeholder="السعر (دج)" />
           <select id="pCat"><option value="Mixte">Mixte</option><option value="Homme">Homme</option><option value="Femme">Femme</option></select>
           <input id="pStock" type="number" placeholder="المخزون" />
-          <input id="pTaille" placeholder="المقاسات (S,M,L,XL)" />
-          <input id="pCouleur" placeholder="الألوان (أسود,أبيض)" />
-          <div id="vlQualityBox" style="grid-column:1/-1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px">
-            <div class="muted" style="color:var(--gold);font-weight:700">أنواع الجودة وأسعارها (دج)</div>
-            <div id="vlQualRows" style="display:flex;flex-direction:column;gap:8px"></div>
-            <button type="button" class="hdr-btn" id="vlAddQualRow" style="align-self:flex-start">+ إضافة جودة</button>
+          <input id="pTaille" placeholder="المقاسات (S,M,L,XL)" style="display:none" />
+          <input id="pCouleur" placeholder="الألوان (أسود,أبيض)" style="display:none" />
+
+          <div id="vlVariantsHub" style="grid-column:1/-1;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;position:relative">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+              <div>
+                <b style="color:var(--gold)">متغيرات المنتج</b>
+                <div class="muted">أضف لوناً أو مقاساً أو جودة مع السعر</div>
+              </div>
+              <div style="position:relative">
+                <button type="button" class="mini" id="vlVarBtn" style="background:#16a34a;padding:9px 14px">+ إضافة متغير</button>
+                <div id="vlVarMenu" class="hidden" style="position:absolute;top:110%;left:0;z-index:40;min-width:170px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px">
+                  <button type="button" class="hdr-btn" data-pick="color" style="border-radius:8px;text-align:right">متغير اللون</button>
+                  <button type="button" class="hdr-btn" data-pick="size" style="border-radius:8px;text-align:right">متغير المقاس</button>
+                  <button type="button" class="hdr-btn" data-pick="qual" style="border-radius:8px;text-align:right">متغير مخصص (جودة)</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div id="vlColorBox" style="background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px">
+                <div class="muted" style="color:var(--gold);font-weight:700">الألوان</div>
+                <div id="vlColorRows" style="display:flex;flex-direction:column;gap:8px"></div>
+                <button type="button" class="hdr-btn" id="vlAddColorRow" style="align-self:flex-start">+ إضافة لون</button>
+              </div>
+
+              <div id="vlSizeBox" style="background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px">
+                <div class="muted" style="color:var(--gold);font-weight:700">المقاسات</div>
+                <div id="vlSizeRows" style="display:flex;flex-direction:column;gap:8px"></div>
+                <button type="button" class="hdr-btn" id="vlAddSizeRow" style="align-self:flex-start">+ إضافة مقاس</button>
+              </div>
+
+              <div id="vlQualityBox" style="background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px">
+                <div class="muted" style="color:var(--gold);font-weight:700">أنواع الجودة وأسعارها (دج)</div>
+                <div id="vlQualRows" style="display:flex;flex-direction:column;gap:8px"></div>
+                <button type="button" class="hdr-btn" id="vlAddQualRow" style="align-self:flex-start">+ إضافة جودة</button>
+              </div>
+            </div>
           </div>
+
           <input id="pPhotos" placeholder="روابط الصور مفصولة بفاصلة" />
           <input id="pDescShort" placeholder="وصف صغير للمنتج (اختياري)" />
         </div>
@@ -252,29 +285,96 @@
       ig:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="#fff" stroke="none"/></svg>',
       tg:'<svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M21.8 4.4L2.9 11.7c-1.3.5-1.3 1.2-.2 1.6l4.8 1.5 11.2-7.1c.5-.3 1-.1.6.2l-9.1 8.2-.3 4.9c.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.2-.4-1.7-1.4-1.2z"/></svg>'
     };
+    const COLOR_MAP = {
+      'أسود':'#111827','اسود':'#111827','noir':'#111827','black':'#111827',
+      'أبيض':'#f8fafc','ابيض':'#f8fafc','blanc':'#f8fafc','white':'#f8fafc',
+      'أحمر':'#ef4444','احمر':'#ef4444','rouge':'#ef4444','red':'#ef4444',
+      'أزرق':'#2563eb','ازرق':'#2563eb','bleu':'#2563eb','blue':'#2563eb',
+      'أخضر':'#16a34a','اخضر':'#16a34a','vert':'#16a34a','green':'#16a34a',
+      'أصفر':'#eab308','اصفر':'#eab308','jaune':'#eab308','yellow':'#eab308'
+    };
+    const guessHex = n => COLOR_MAP[String(n || '').trim().toLowerCase()] || '#7c3aed';
 
     const fmt = n => new Intl.NumberFormat('fr-DZ').format(Number(n || 0)) + ' دج';
     let prodsCache = [], wilayasCache = [], shopFilter = 'all';
+    window.prodsCache = prodsCache;
+    window.wilayasCache = wilayasCache;
     let stagedFiles = [], activePreviewIdx = 0;
 
     document.getElementById('perfumeInputs').innerHTML = VOLS.map(v =>
       `<div><small class="muted">${v}</small><input type="number" data-vol="${v}" placeholder="دج" /></div>`
     ).join('');
 
+    const addSizeRow = (val = '') => {
+      const r = document.createElement('div');
+      r.style.cssText = 'display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center';
+      r.innerHTML = `<input class="v-item" placeholder="مثال: S أو M أو L" value="${val}" /><button type="button" class="mini q-del" style="background:#dc2626">×</button>`;
+      r.querySelector('.q-del').onclick = () => r.remove();
+      document.getElementById('vlSizeRows').appendChild(r);
+      return r;
+    };
+
+    const addColorRow = (name = '', hex = '#7c3aed', img = '') => {
+      const r = document.createElement('div');
+      r.style.cssText = 'display:grid;grid-template-columns:44px 1fr 44px auto;gap:8px;align-items:center';
+      r.innerHTML = `
+        <input type="color" class="c-hex" value="${hex}" style="padding:2px;height:40px;cursor:pointer" />
+        <input type="text" class="c-name" placeholder="مثال: أحمر" value="${name}" />
+        <label class="hdr-btn c-img-lbl" style="width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:10px;overflow:hidden;cursor:pointer" title="صورة اللون">
+          ${img ? `<img src="${img}" style="width:100%;height:100%;object-fit:cover">` : '🖼'}
+          <input type="file" accept="image/*" class="c-img-file" style="display:none" />
+        </label>
+        <button type="button" class="mini q-del" style="background:#dc2626">×</button>
+      `;
+      r.dataset.imgUrl = img;
+      const fInp = r.querySelector('.c-img-file');
+      fInp.onchange = async () => {
+        const f = fInp.files?.[0];
+        if (!f) return;
+        const path = `colors/${Date.now()}-${f.name.replace(/\s+/g,'_')}`;
+        const { error } = await sb.storage.from('produits').upload(path, f);
+        const url = !error ? sb.storage.from('produits').getPublicUrl(path).data.publicUrl : URL.createObjectURL(f);
+        r.dataset.imgUrl = url;
+        r.querySelector('.c-img-lbl').innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover">`;
+      };
+      r.querySelector('.q-del').onclick = () => r.remove();
+      document.getElementById('vlColorRows').appendChild(r);
+      return r;
+    };
+
     const addQualRow = (name = '', price = '') => {
-      const row = document.createElement('div');
-      row.style.cssText = 'display:grid;grid-template-columns:1fr 120px auto;gap:8px;align-items:center';
-      row.innerHTML = `
+      const r = document.createElement('div');
+      r.style.cssText = 'display:grid;grid-template-columns:1fr 120px auto;gap:8px;align-items:center';
+      r.innerHTML = `
         <input class="q-name" placeholder="مثال: قطن أو بلاستيك" value="${name}" />
         <input class="q-price" type="number" placeholder="السعر (دج)" value="${price}" />
         <button type="button" class="mini q-del" style="background:#dc2626">×</button>
       `;
-      row.querySelector('.q-del').onclick = () => row.remove();
-      document.getElementById('vlQualRows').appendChild(row);
+      r.querySelector('.q-del').onclick = () => r.remove();
+      document.getElementById('vlQualRows').appendChild(r);
+      return r;
     };
+
+    ['S','M','L','XL'].forEach(s => addSizeRow(s));
+    ['أسود','أبيض'].forEach(c => addColorRow(c, guessHex(c), ''));
     addQualRow('قطن', '500');
     addQualRow('بلاستيك', '300');
-    document.getElementById('vlAddQualRow').onclick = () => addQualRow('', '');
+
+    document.getElementById('vlAddSizeRow').onclick = () => addSizeRow('').querySelector('input')?.focus();
+    document.getElementById('vlAddColorRow').onclick = () => addColorRow('', '#7c3aed', '').querySelector('.c-name')?.focus();
+    document.getElementById('vlAddQualRow').onclick = () => addQualRow('', '').querySelector('.q-name')?.focus();
+
+    const varBtn = document.getElementById('vlVarBtn');
+    const varMenu = document.getElementById('vlVarMenu');
+    varBtn.onclick = () => varMenu.classList.toggle('hidden');
+    varMenu.querySelectorAll('[data-pick]').forEach(opt => {
+      opt.onclick = () => {
+        varMenu.classList.add('hidden');
+        if (opt.dataset.pick === 'color') addColorRow('', '#7c3aed', '').querySelector('.c-name')?.focus();
+        if (opt.dataset.pick === 'size') addSizeRow('').querySelector('input')?.focus();
+        if (opt.dataset.pick === 'qual') addQualRow('', '').querySelector('.q-name')?.focus();
+      };
+    });
 
     window.togglePerfumeGrid = () => {
       document.getElementById('perfumeGrid').classList.toggle('hidden', document.getElementById('pType').value !== 'parfum');
@@ -417,6 +517,8 @@
       ]);
       prodsCache = prods || [];
       wilayasCache = wils || [];
+      window.prodsCache = prodsCache;
+      window.wilayasCache = wilayasCache;
       renderShopGrid();
     }
 
@@ -463,18 +565,29 @@
       }).filter(Boolean);
     };
 
+    const parseColorOpts = c => {
+      const raw = String(c || '').split('|QUAL:')[0];
+      if (raw.startsWith('CLR_OPT:')) {
+        return raw.slice(8).split(',').map(part => {
+          const [name, hex, encImg] = part.split('~');
+          const n = (name || '').trim();
+          return n ? { name: n, hex: /^#[0-9a-f]{3,8}$/i.test((hex||'').trim()) ? hex.trim() : guessHex(n), img: decodeURIComponent(encImg || '') } : null;
+        }).filter(Boolean);
+      }
+      return raw.split(',').map(s => s.trim()).filter(Boolean).map(n => ({ name: n, hex: guessHex(n), img: '' }));
+    };
+
     window.openCustomerOrder = id => {
       const p = prodsCache.find(x => String(x.id) === String(id));
       if (!p) return;
       const photos = (p.photos && p.photos.length) ? p.photos : ['https://placehold.co/600x400/171b28/eab308?text=BOUTIQUE+FIFI'];
       const perfOpts = parsePerfOpts(p.taille);
       const sizes = perfOpts ? [] : (p.taille || 'S,M,L,XL').split(',').map(s => s.trim()).filter(Boolean);
-      const cleanColorStr = String(p.couleur || 'أسود,أبيض').split('|QUAL:')[0];
-      const colors = cleanColorStr.split(',').map(s => s.trim()).filter(Boolean);
+      const colorOpts = parseColorOpts(p.couleur || 'أسود,أبيض');
       const qualOpts = parseQualOpts(p.couleur);
 
       let selSize = perfOpts ? perfOpts[0].label : (sizes[0] || '');
-      let selColor = colors[0] || '';
+      let selColor = colorOpts[0]?.name || '';
       let unitPrice = perfOpts ? perfOpts[0].price : Number(p.prix || 0);
       let qualPrice = qualOpts.length ? qualOpts[0].price : 0;
       let selQual = qualOpts.length ? qualOpts[0].label : '';
@@ -490,7 +603,11 @@
           ? `<div class="muted" style="margin-top:8px">الحجم والسعر</div><div class="pill-row" id="cPerfRow">${perfOpts.map((o,i)=>`<button type="button" class="pill ${i===0?'active':''}" data-price="${o.price}" data-label="${o.label}">${o.label} — ${fmt(o.price)}</button>`).join('')}</div>`
           : `<div class="muted" style="margin-top:8px">المقاس</div><div class="pill-row">${sizes.map((s,i)=>`<button type="button" class="pill ${i===0?'active':''}" data-size="${s}">${s}</button>`).join('')}</div>`}
         <div class="muted" style="margin-top:8px">اللون</div>
-        <div class="pill-row">${colors.map((c,i)=>`<button type="button" class="pill ${i===0?'active':''}" data-color="${c}">${c}</button>`).join('')}</div>
+        <div class="pill-row" id="cColorRow">${colorOpts.map((e,i)=>`
+          <button type="button" class="pill ${i===0?'active':''}" data-color="${e.name}" data-img="${e.img}" style="display:inline-flex;align-items:center;gap:7px">
+            <span style="width:14px;height:14px;border-radius:999px;background:${e.hex};border:1px solid rgba(255,255,255,.45);display:inline-block"></span>
+            <span>${e.name}</span>
+          </button>`).join('')}</div>
         ${qualOpts.length
           ? `<div class="muted" style="margin-top:8px">نوع الجودة والسعر</div><div class="pill-row" id="cQualRow">${qualOpts.map((q,i)=>`<button type="button" class="pill ${i===0?'active':''}" data-qprice="${q.price}" data-qlabel="${q.label}">${q.label} — ${fmt(q.price)}</button>`).join('')}</div>`
           : ''}
@@ -537,7 +654,13 @@
 
       box.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { box.querySelectorAll('[data-size]').forEach(x=>x.classList.remove('active')); b.classList.add('active'); selSize = b.dataset.size; });
       box.querySelectorAll('#cPerfRow [data-price]').forEach(b => b.onclick = () => { box.querySelectorAll('#cPerfRow [data-price]').forEach(x=>x.classList.remove('active')); b.classList.add('active'); unitPrice = Number(b.dataset.price); selSize = b.dataset.label; recalc(); });
-      box.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { box.querySelectorAll('[data-color]').forEach(x=>x.classList.remove('active')); b.classList.add('active'); selColor = b.dataset.color; });
+      box.querySelectorAll('#cColorRow [data-color]').forEach(b => b.onclick = () => {
+        box.querySelectorAll('#cColorRow [data-color]').forEach(x=>x.classList.remove('active'));
+        b.classList.add('active');
+        selColor = b.dataset.color;
+        const img = box.querySelector('#cMainImg');
+        if (b.dataset.img && img) img.src = b.dataset.img;
+      });
       box.querySelectorAll('#cQualRow [data-qprice]').forEach(b => b.onclick = () => { box.querySelectorAll('#cQualRow [data-qprice]').forEach(x=>x.classList.remove('active')); b.classList.add('active'); qualPrice = Number(b.dataset.qprice); selQual = b.dataset.qlabel; recalc(); });
       document.getElementById('cDom').onclick = () => { mode='domicile'; cDom.classList.add('active'); cBur.classList.remove('active'); recalc(); };
       document.getElementById('cBur').onclick = () => { mode='bureau'; cBur.classList.add('active'); cDom.classList.remove('active'); recalc(); };
@@ -580,20 +703,28 @@
       const perf = type === 'parfum'
         ? Array.from(document.querySelectorAll('#perfumeInputs input')).map(i => Number(i.value) > 0 ? `${i.dataset.vol}:${Number(i.value)}` : '').filter(Boolean)
         : [];
-      const taille = perf.length ? `PERF_OPT:${perf.join(',')}` : document.getElementById('pTaille').value.trim();
+      const sizeList = Array.from(document.querySelectorAll('#vlSizeRows .v-item')).map(i => i.value.trim()).filter(Boolean).join(',');
+      const taille = perf.length ? `PERF_OPT:${perf.join(',')}` : sizeList;
       const prix = perf.length ? Number(perf[0].split(':')[1]) : Number(document.getElementById('pPrix').value || 0);
       const photos = document.getElementById('pPhotos').value.split(',').map(s=>s.trim()).filter(Boolean);
       const code = document.getElementById('pCode').value.trim();
       const baseDesc = document.getElementById('pDescShort').value.trim();
       const description = code ? (baseDesc ? `${baseDesc} — Code: ${code}` : `Code: ${code}`) : baseDesc;
 
+      const colorItems = Array.from(document.querySelectorAll('#vlColorRows > div')).map(r => {
+        const n = (r.querySelector('.c-name')?.value || '').trim();
+        const hex = (r.querySelector('.c-hex')?.value || '#7c3aed').trim();
+        const img = (r.dataset.imgUrl || '').trim();
+        return n ? `${n}~${hex}~${encodeURIComponent(img)}` : '';
+      }).filter(Boolean).join(',');
+
       const quals = Array.from(document.querySelectorAll('#vlQualRows > div')).map(r => {
         const n = r.querySelector('.q-name')?.value.trim();
         const pr = Number(r.querySelector('.q-price')?.value || 0);
         return n && pr > 0 ? `${n}:${pr}` : '';
       }).filter(Boolean).join(',');
-      const baseColor = document.getElementById('pCouleur').value.trim();
-      const couleur = quals ? `${baseColor}|QUAL:${quals}` : baseColor;
+
+      const couleur = (colorItems ? `CLR_OPT:${colorItems}` : '') + (quals ? `|QUAL:${quals}` : '');
 
       const { error } = await sb.from('produits').insert({
         type_produit:type, nom:document.getElementById('pNom').value.trim(), marque:document.getElementById('pMarque').value.trim(),
@@ -602,7 +733,7 @@
       });
       document.getElementById('addMsg').textContent = error ? error.message : 'تم نشر المنتج!';
       if (!error) {
-        ['pNom','pMarque','pCode','pPrix','pStock','pTaille','pCouleur','pPhotos','pDescShort'].forEach(id => document.getElementById(id).value = '');
+        ['pNom','pMarque','pCode','pPrix','pStock','pPhotos','pDescShort'].forEach(id => document.getElementById(id).value = '');
         document.querySelectorAll('#perfumeInputs input').forEach(i => i.value = '');
         stagedFiles.forEach(item => URL.revokeObjectURL(item.url));
         stagedFiles = [];
@@ -641,7 +772,10 @@
         sb.from('commandes').select('*').order('cree', { ascending:false }),
         sb.from('livraison').select('*').order('wilaya')
       ]);
-      prodsCache = prods || []; wilayasCache = wils || []; const listO = orders || [];
+      prodsCache = prods || []; wilayasCache = wils || [];
+      window.prodsCache = prodsCache;
+      window.wilayasCache = wilayasCache;
+      const listO = orders || [];
       const cnt = st => listO.filter(o => o.statut === st).length;
       const sales = listO.filter(o => o.statut !== 'annulee').reduce((a,b) => a + Number(b.total||0), 0);
       const card = (t,v) => `<div class="stat"><span class="muted">${t}</span><b>${v}</b></div>`;
@@ -667,248 +801,3 @@
   </script>
 </body>
 </html>
-<script>
-(() => {
-  const buildBox = (id, title, addLabel, defaults, placeholder) => {
-    if (document.getElementById(id)) return document.getElementById(id);
-    const box = document.createElement('div');
-    box.id = id;
-    box.style.cssText = 'grid-column:1/-1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px';
-    box.innerHTML = `
-      <div class="muted" style="color:var(--gold);font-weight:700">${title}</div>
-      <div class="rows" style="display:flex;flex-direction:column;gap:8px"></div>
-      <button type="button" class="hdr-btn add-btn" style="align-self:flex-start">${addLabel}</button>
-    `;
-    const rowsEl = box.querySelector('.rows');
-    const addRow = (val = '') => {
-      const r = document.createElement('div');
-      r.style.cssText = 'display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center';
-      r.innerHTML = `<input class="v-item" placeholder="${placeholder}" value="${val}" /><button type="button" class="mini q-del" style="background:#dc2626">×</button>`;
-      r.querySelector('.q-del').onclick = () => r.remove();
-      rowsEl.appendChild(r);
-    };
-    defaults.forEach(d => addRow(d));
-    box.querySelector('.add-btn').onclick = () => addRow('');
-    return box;
-  };
-
-  const mountSizesAndColors = () => {
-    const tInp = document.getElementById('pTaille');
-    const cInp = document.getElementById('pCouleur');
-    if (!tInp || !cInp) return;
-
-    if (!document.getElementById('vlSizeBox')) {
-      const initSizes = (tInp.value || 'S,M,L,XL').split(',').map(s => s.trim()).filter(Boolean);
-      const sizeBox = buildBox('vlSizeBox', 'المقاسات', '+ إضافة مقاس', initSizes, 'مثال: S أو M أو L');
-      tInp.style.display = 'none';
-      tInp.after(sizeBox);
-    }
-    if (!document.getElementById('vlColorBox')) {
-      const initColors = (cInp.value || 'أسود,أبيض').split(',').map(s => s.trim()).filter(Boolean);
-      const colorBox = buildBox('vlColorBox', 'الألوان', '+ إضافة لون', initColors, 'مثال: أسود أو أبيض');
-      cInp.style.display = 'none';
-      cInp.after(colorBox);
-    }
-
-    const btn = Array.from(document.querySelectorAll('#tabAdd button')).find(b => /نشر المنتج/.test(b.textContent || ''));
-    if (btn && !btn.__vlSCBound) {
-      btn.__vlSCBound = true;
-      btn.addEventListener('click', () => {
-        const sizes = Array.from(document.querySelectorAll('#vlSizeBox .v-item')).map(i => i.value.trim()).filter(Boolean).join(',');
-        const colors = Array.from(document.querySelectorAll('#vlColorBox .v-item')).map(i => i.value.trim()).filter(Boolean).join(',');
-        if (sizes && !String(tInp.value || '').startsWith('PERF_OPT:')) tInp.value = sizes;
-        if (colors) cInp.value = colors;
-      }, true);
-    }
-  };
-
-  setInterval(mountSizesAndColors, 500);
-})();
-</script>
-<script>
-(() => {
-  const getSB = () => window.sb;
-  const MAP = {
-    'أسود':'#111827','اسود':'#111827','noir':'#111827','black':'#111827',
-    'أبيض':'#f8fafc','ابيض':'#f8fafc','blanc':'#f8fafc','white':'#f8fafc',
-    'أحمر':'#ef4444','احمر':'#ef4444','rouge':'#ef4444','red':'#ef4444',
-    'أزرق':'#2563eb','ازرق':'#2563eb','bleu':'#2563eb','blue':'#2563eb',
-    'أخضر':'#16a34a','اخضر':'#16a34a','vert':'#16a34a','green':'#16a34a',
-    'أصفر':'#eab308','اصفر':'#eab308','jaune':'#eab308','yellow':'#eab308',
-    'رمادي':'#6b7280','gris':'#6b7280','gray':'#6b7280',
-    'وردي':'#ec4899','rose':'#ec4899','pink':'#ec4899',
-    'بني':'#78350f','marron':'#78350f','brown':'#78350f'
-  };
-  const guessHex = n => MAP[String(n || '').trim().toLowerCase()] || '#7c3aed';
-
-  const upgradeColors = () => {
-    const cInp = document.getElementById('pCouleur');
-    const oldBox = document.getElementById('vlColorBox');
-    if (!cInp || !oldBox || oldBox.dataset.vlUpgraded) return;
-    oldBox.dataset.vlUpgraded = '1';
-
-    const rowsEl = oldBox.querySelector('.rows');
-    const addBtn = oldBox.querySelector('.add-btn');
-    if (!rowsEl || !addBtn) return;
-
-    const addColorRow = (name = '', hex = '#7c3aed', img = '') => {
-      const r = document.createElement('div');
-      r.style.cssText = 'display:grid;grid-template-columns:44px 1fr 44px auto;gap:8px;align-items:center';
-      r.innerHTML = `
-        <input type="color" class="c-hex" value="${hex}" style="padding:2px;height:40px;cursor:pointer" />
-        <input type="text" class="v-item c-name" placeholder="مثال: أحمر" value="${name}" />
-        <label class="hdr-btn c-img-lbl" style="width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:10px;overflow:hidden;cursor:pointer" title="صورة اللون">
-          ${img ? `<img src="${img}" style="width:100%;height:100%;object-fit:cover">` : '🖼'}
-          <input type="file" accept="image/*" class="c-img-file" style="display:none" />
-        </label>
-        <button type="button" class="mini q-del" style="background:#dc2626">×</button>
-      `;
-      r.dataset.imgUrl = img;
-      const fInp = r.querySelector('.c-img-file');
-      fInp.onchange = async () => {
-        const f = fInp.files?.[0];
-        if (!f) return;
-        const sb = getSB();
-        if (sb) {
-          const path = `colors/${Date.now()}-${f.name.replace(/\s+/g,'_')}`;
-          const { error } = await sb.storage.from('produits').upload(path, f);
-          if (!error) {
-            const url = sb.storage.from('produits').getPublicUrl(path).data.publicUrl;
-            r.dataset.imgUrl = url;
-            r.querySelector('.c-img-lbl').innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover">`;
-            return;
-          }
-        }
-        const url = URL.createObjectURL(f);
-        r.dataset.imgUrl = url;
-        r.querySelector('.c-img-lbl').innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover">`;
-      };
-      r.querySelector('.q-del').onclick = () => r.remove();
-      rowsEl.appendChild(r);
-    };
-
-    const existing = Array.from(rowsEl.querySelectorAll('.v-item')).map(i => i.value.trim()).filter(Boolean);
-    rowsEl.innerHTML = '';
-    (existing.length ? existing : ['أسود','أبيض']).forEach(n => addColorRow(n, guessHex(n), ''));
-    addBtn.onclick = () => addColorRow('', '#7c3aed', '');
-
-    const pubBtn = Array.from(document.querySelectorAll('#tabAdd button')).find(b => /نشر المنتج/.test(b.textContent || ''));
-    if (pubBtn && !pubBtn.__vlColorOptBound) {
-      pubBtn.__vlColorOptBound = true;
-      pubBtn.addEventListener('click', () => {
-        const items = Array.from(rowsEl.children).map(r => {
-          const name = (r.querySelector('.c-name')?.value || '').trim();
-          const hex = (r.querySelector('.c-hex')?.value || '#7c3aed').trim();
-          const img = (r.dataset.imgUrl || '').trim();
-          return name ? `${name}~${hex}~${encodeURIComponent(img)}` : '';
-        }).filter(Boolean);
-        if (items.length) {
-          const qualPart = String(cInp.value || '').match(/\|QUAL:.+$/)?.[0] || '';
-          cInp.value = `CLR_OPT:${items.join(',')}${qualPart}`;
-        }
-      }, true);
-    }
-  };
-
-  const fixColorPills = () => {
-    const box = document.getElementById('editBox');
-    if (!box) return;
-    const btns = Array.from(box.querySelectorAll('[data-color]'));
-    if (!btns.length) return;
-    const row = btns[0].parentElement;
-    if (!row) return;
-
-    const rawText = btns.map(b => b.dataset.color || b.textContent || '').join(',');
-    const prod = (window.prodsCache || []).find(p => {
-      const h3 = box.querySelector('#cTitle, h3')?.textContent || '';
-      return p.nom && h3.includes(p.nom);
-    });
-    const dbColor = String(prod?.couleur || '').split('|QUAL:')[0];
-    const src = dbColor.startsWith('CLR_OPT:') ? dbColor : (rawText.includes('CLR_OPT:') ? rawText : '');
-    if (!src) return;
-
-    const sig = src + '|' + btns.length;
-    if (row.dataset.vlClrSig === sig) return;
-    row.dataset.vlClrSig = sig;
-
-    const cleaned = src.replace(/^CLR_OPT:/, '').split(',').map(part => {
-      const [name, hex, encImg] = part.split('~');
-      const n = (name || '').trim();
-      if (!n || n.includes('|QUAL:')) return null;
-      return {
-        name: n,
-        hex: /^#[0-9a-f]{3,8}$/i.test((hex || '').trim()) ? hex.trim() : '#7c3aed',
-        img: decodeURIComponent(encImg || '')
-      };
-    }).filter(Boolean);
-    if (!cleaned.length) return;
-
-    row.innerHTML = cleaned.map((e, i) => `
-      <button type="button" class="pill ${i===0?'active':''}" data-color="${e.name}" data-img="${e.img}" style="display:inline-flex;align-items:center;gap:7px">
-        <span style="width:14px;height:14px;border-radius:999px;background:${e.hex};border:1px solid rgba(255,255,255,.45);display:inline-block;flex-shrink:0"></span>
-        <span>${e.name}</span>
-      </button>
-    `).join('');
-
-    row.querySelectorAll('[data-color]').forEach(b => b.addEventListener('click', () => {
-      row.querySelectorAll('[data-color]').forEach(x => x.classList.remove('active'));
-      b.classList.add('active');
-      const mainImg = box.querySelector('#cMainImg');
-      if (b.dataset.img && mainImg) mainImg.src = b.dataset.img;
-    }));
-  };
-
-  setInterval(() => { upgradeColors(); fixColorPills(); }, 300);
-})();
-</script>
-<script>
-(() => {
-  const mountVariantsMenu = () => {
-    const tabAdd = document.getElementById('tabAdd');
-    const sizeBox = document.getElementById('vlSizeBox');
-    const colorBox = document.getElementById('vlColorBox');
-    const qualBox = document.getElementById('vlQualityBox');
-    if (!tabAdd || !sizeBox || !colorBox || !qualBox || document.getElementById('vlVariantsHub')) return;
-
-    const hub = document.createElement('div');
-    hub.id = 'vlVariantsHub';
-    hub.style.cssText = 'grid-column:1/-1;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;position:relative;margin-top:6px';
-    hub.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-        <div>
-          <b style="color:var(--gold)">متغيرات المنتج</b>
-          <div class="muted">أضف لوناً أو مقاساً أو جودة مع السعر</div>
-        </div>
-        <div style="position:relative">
-          <button type="button" class="mini" id="vlVarBtn" style="background:#16a34a;padding:9px 14px">+ إضافة متغير</button>
-          <div id="vlVarMenu" class="hidden" style="position:absolute;top:110%;left:0;z-index:40;min-width:170px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px">
-            <button type="button" class="hdr-btn" data-pick="color" style="border-radius:8px;text-align:right">متغير اللون</button>
-            <button type="button" class="hdr-btn" data-pick="size" style="border-radius:8px;text-align:right">متغير المقاس</button>
-            <button type="button" class="hdr-btn" data-pick="qual" style="border-radius:8px;text-align:right">متغير مخصص (جودة)</button>
-          </div>
-        </div>
-      </div>
-      <div id="vlVarBody" style="display:flex;flex-direction:column;gap:10px"></div>
-    `;
-
-    qualBox.after(hub);
-    const body = hub.querySelector('#vlVarBody');
-    body.append(colorBox, sizeBox, qualBox);
-
-    const btn = hub.querySelector('#vlVarBtn');
-    const menu = hub.querySelector('#vlVarMenu');
-    btn.onclick = () => menu.classList.toggle('hidden');
-
-    menu.querySelectorAll('[data-pick]').forEach(opt => {
-      opt.onclick = () => {
-        menu.classList.add('hidden');
-        const k = opt.dataset.pick;
-        if (k === 'color') colorBox.querySelector('.add-btn')?.click();
-        if (k === 'size') sizeBox.querySelector('.add-btn')?.click();
-        if (k === 'qual') document.getElementById('vlAddQualRow')?.click();
-      };
-    });
-  };
-  setInterval(mountVariantsMenu, 500);
-})();
-</script>
