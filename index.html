@@ -105,7 +105,7 @@
         <button class="hdr-btn" onclick="filterShop('vetement')">ملابس</button>
         <button class="hdr-btn" onclick="filterShop('parfum')">عطور</button>
         <button class="hdr-btn" onclick="openAdminGate()">الإدارة</button>
-        <a class="hdr-btn" style="background:var(--gold);color:#090b10;border:0;text-decoration:none" href="https://github.com/marouaneberkane7-art/V-LORA/releases/download/V1.0.0/app-release.apk">تحميل التطبيق</a>
+        <a class="hdr-btn" style="background:var(--gold);color:#090b10;border:0;text-decoration:none" href="https://github.com/marouaneberkane7-art/V-LORA/releases/download/V1.0.2/app-release.apk">تحميل التطبيق</a>
       </div>
     </header>
     <div class="social-bar" id="shopSocials"></div>
@@ -577,9 +577,8 @@
       if (!p) return;
       const photos = (p.photos && p.photos.length) ? p.photos : ['https://placehold.co/600x400/171b28/eab308?text=BOUTIQUE+FIFI'];
       const perfOpts = parsePerfOpts(p.taille);
-      const sizes = perfOpts ? [] : (p.taille ? p.taille.split(',').map(s => s.trim()).filter(Boolean) : ['S','M','L','XL']);
-      const parsedColors = parseColorOpts(p.couleur || '');
-      const colorOpts = parsedColors.length ? parsedColors : [{ name:'أسود', hex:'#111827', img:'' }, { name:'أبيض', hex:'#f8fafc', img:'' }];
+      const sizes = perfOpts ? [] : String(p.taille || '').split(',').map(s => s.trim()).filter(Boolean);
+      const colorOpts = parseColorOpts(p.couleur || '');
       const qualOpts = parseQualOpts(p.couleur);
 
       let selSize = perfOpts ? perfOpts[0].label : (sizes[0] || '');
@@ -597,13 +596,12 @@
         <div class="thumbs">${photos.map(u => `<img src="${u}" onclick="document.getElementById('cMainImg').src='${u}'">`).join('')}</div>
         ${perfOpts
           ? `<div class="muted" style="margin-top:8px">الحجم والسعر</div><div class="pill-row" id="cPerfRow">${perfOpts.map((o,i)=>`<button type="button" class="pill ${i===0?'active':''}" data-price="${o.price}" data-label="${o.label}">${o.label} — ${fmt(o.price)}</button>`).join('')}</div>`
-          : `<div class="muted" style="margin-top:8px">المقاس</div><div class="pill-row">${sizes.map((s,i)=>`<button type="button" class="pill ${i===0?'active':''}" data-size="${s}">${s}</button>`).join('')}</div>`}
-        <div class="muted" style="margin-top:8px">اللون</div>
-        <div class="pill-row" id="cColorRow">${colorOpts.map((e,i)=>`
+          : (sizes.length ? `<div class="muted" style="margin-top:8px">المقاس</div><div class="pill-row">${sizes.map((s,i)=>`<button type="button" class="pill ${i===0?'active':''}" data-size="${s}">${s}</button>`).join('')}</div>` : '')}
+        ${colorOpts.length ? `<div class="muted" style="margin-top:8px">اللون</div><div class="pill-row" id="cColorRow">${colorOpts.map((e,i)=>`
           <button type="button" class="pill ${i===0?'active':''}" data-color="${e.name}" data-img="${e.img}" style="display:inline-flex;align-items:center;gap:7px">
-            <span style="width:14px;height:14px;border-radius:999px;background:${e.hex};border:1px solid rgba(255,255,255,.45);display:inline-block"></span>
+            <span style="width:20px;height:20px;border-radius:999px;background:${e.hex};border:1.5px solid rgba(255,255,255,.65);display:inline-block"></span>
             <span>${e.name}</span>
-          </button>`).join('')}</div>
+          </button>`).join('')}</div>` : ''}
         ${qualOpts.length
           ? `<div class="muted" style="margin-top:8px">نوع الجودة والسعر</div><div class="pill-row" id="cQualRow">${qualOpts.map((q,i)=>`<button type="button" class="pill ${i===0?'active':''}" data-qprice="${q.price}" data-qlabel="${q.label}">${q.label} — ${fmt(q.price)}</button>`).join('')}</div>`
           : ''}
@@ -795,425 +793,34 @@
     const { data: sess } = await sb.auth.getSession();
     if (sess?.session) showApp(); else openShop();
   </script>
+  <script>
+  (() => {
+    const CURRENT_VERSION = '1.0.2';
+    const VERSION_URL = './version.json';
+    const showUpdateModal = (latestVer, apkUrl) => {
+      if (document.getElementById('vlUpdateModal') || sessionStorage.getItem('vl_upd_dismissed_' + latestVer)) return;
+      const modal = document.createElement('div');
+      modal.id = 'vlUpdateModal';
+      modal.className = 'modal open';
+      modal.innerHTML = `
+        <div class="modal-box" style="text-align:center">
+          <div class="brand" style="font-size:20px;margin-bottom:6px">تحديث جديد متوفر</div>
+          <div class="muted" style="margin-bottom:14px">الإصدار ${latestVer} متاح الآن — حدّث التطبيق للحصول على أحدث المزايا.</div>
+          ${apkUrl ? `<a class="btn" style="display:block;text-decoration:none" href="${apkUrl}" target="_blank" rel="noopener">تحديث الآن</a>` : ''}
+          <button type="button" class="btn" style="background:#334155;margin-top:8px" id="vlLaterBtn">لاحقاً</button>
+        </div>`;
+      document.body.appendChild(modal);
+      modal.querySelector('#vlLaterBtn').onclick = () => { sessionStorage.setItem('vl_upd_dismissed_' + latestVer, '1'); modal.remove(); };
+    };
+    window.addEventListener('load', () => setTimeout(async () => {
+      try {
+        const r = await fetch(`${VERSION_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!r.ok) return;
+        const info = await r.json();
+        if (info?.version && info.version !== CURRENT_VERSION) showUpdateModal(info.version, info.apk_url || '');
+      } catch {}
+    }, 900));
+  })();
+  </script>
 </body>
 </html>
-<script>
-(() => {
-  const RESET_KEY = 'vl_empty_once_v1';
-  if (!sessionStorage.getItem(RESET_KEY)) {
-    sessionStorage.setItem(RESET_KEY, '1');
-    ['vlSizeRows', 'vlColorRows', 'vlQualRows'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.innerHTML = '';
-    });
-  }
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update().catch(() => {}))).catch(() => {});
-  }
-})();
-</script>
-<script>
-(() => {
-  const initEmptyZimamVariants = () => {
-    const hub = document.getElementById('vlVariantsHub');
-    const colorBox = document.getElementById('vlColorBox');
-    const sizeBox = document.getElementById('vlSizeBox');
-    const qualBox = document.getElementById('vlQualityBox');
-    if (!hub || !colorBox || !sizeBox || !qualBox || hub.dataset.vlEmptyInit) return;
-    hub.dataset.vlEmptyInit = '1';
-
-    ['vlColorRows', 'vlSizeRows', 'vlQualRows'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.innerHTML = '';
-    });
-
-    colorBox.classList.add('hidden');
-    sizeBox.classList.add('hidden');
-    qualBox.classList.add('hidden');
-
-    const menu = document.getElementById('vlVarMenu');
-    const btn = document.getElementById('vlVarBtn');
-    if (btn && menu) {
-      btn.onclick = e => { e.stopPropagation(); menu.classList.toggle('hidden'); };
-      document.addEventListener('click', () => menu.classList.add('hidden'));
-      menu.querySelectorAll('[data-pick]').forEach(opt => {
-        opt.onclick = e => {
-          e.stopPropagation();
-          menu.classList.add('hidden');
-          const k = opt.dataset.pick;
-          if (k === 'color') { colorBox.classList.remove('hidden'); document.getElementById('vlAddColorRow')?.click(); }
-          if (k === 'size') { sizeBox.classList.remove('hidden'); document.getElementById('vlAddSizeRow')?.click(); }
-          if (k === 'qual') { qualBox.classList.remove('hidden'); document.getElementById('vlAddQualRow')?.click(); }
-        };
-      });
-    }
-  };
-  setInterval(initEmptyZimamVariants, 300);
-})();
-</script>
-<script>
-(() => {
-  const upgradePerfumeRows = () => {
-    const grid = document.getElementById('perfumeGrid');
-    const inputsBox = document.getElementById('perfumeInputs');
-    if (!grid || !inputsBox || grid.dataset.vlPerfRows) return;
-    grid.dataset.vlPerfRows = '1';
-
-    inputsBox.className = '';
-    inputsBox.style.cssText = 'display:flex;flex-direction:column;gap:8px';
-    inputsBox.innerHTML = '';
-
-    const addVolRow = (vol = '', price = '') => {
-      const r = document.createElement('div');
-      r.style.cssText = 'display:grid;grid-template-columns:1fr 120px auto;gap:8px;align-items:center';
-      r.innerHTML = `
-        <input class="perf-vol" placeholder="مثال: 30ml أو 50ml" value="${vol}" dir="ltr" />
-        <input class="perf-price" type="number" placeholder="السعر (دج)" value="${price}" />
-        <button type="button" class="mini q-del" style="background:#dc2626">×</button>
-      `;
-      r.querySelector('.q-del').onclick = () => r.remove();
-      inputsBox.appendChild(r);
-      return r;
-    };
-
-    const addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.className = 'hdr-btn';
-    addBtn.textContent = '+ إضافة حجم';
-    addBtn.style.cssText = 'align-self:flex-start;margin-top:8px';
-    addBtn.onclick = () => addVolRow('', '').querySelector('.perf-vol')?.focus();
-    grid.appendChild(addBtn);
-
-    const pubBtn = Array.from(document.querySelectorAll('#tabAdd button')).find(b => /نشر المنتج/.test(b.textContent || ''));
-    if (pubBtn && !pubBtn.__vlPerfHook) {
-      pubBtn.__vlPerfHook = true;
-      pubBtn.addEventListener('click', () => {
-        if (document.getElementById('pType')?.value !== 'parfum') return;
-        const rows = Array.from(inputsBox.children).map(r => {
-          const v = (r.querySelector('.perf-vol')?.value || '').trim();
-          const p = Number(r.querySelector('.perf-price')?.value || 0);
-          return v && p > 0 ? `${v}:${p}` : '';
-        }).filter(Boolean);
-        const tInp = document.getElementById('pTaille');
-        const pInp = document.getElementById('pPrix');
-        if (rows.length && tInp) {
-          tInp.value = `PERF_OPT:${rows.join(',')}`;
-          if (pInp && (!Number(pInp.value) || Number(pInp.value) <= 0)) {
-            pInp.value = String(rows[0].split(':')[1]);
-          }
-        }
-      }, true);
-    }
-  };
-  setInterval(upgradePerfumeRows, 400);
-})();
-</script>
-<script>
-(() => {
-  const APP_VERSION = '1.0.1';
-  const APK_URL = 'https://github.com/marouaneberkane7-art/V-LORA/releases/download/V1.0.1/app-release.apk';
-
-  const apkBtn = document.querySelector('#shopScreen header a[href*="app-release.apk"]');
-  if (apkBtn) apkBtn.href = APK_URL;
-
-  const seenVer = localStorage.getItem('vl_app_ver');
-  if (seenVer && seenVer !== APP_VERSION) {
-    localStorage.setItem('vl_app_ver', APP_VERSION);
-    if ('caches' in window) {
-      caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).catch(() => {});
-    }
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(regs => Promise.all(regs.map(r => r.unregister()))).catch(() => {});
-    }
-  } else if (!seenVer) {
-    localStorage.setItem('vl_app_ver', APP_VERSION);
-  }
-
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register(`/sw.js?v=${APP_VERSION}`).catch(() => {});
-    });
-  }
-})();
-</script>
-<script>
-(() => {
-  const CURRENT_VERSION = '1.0.2';
-  const VERSION_URL = './version.json';
-
-  const showUpdateModal = (latestVer, apkUrl) => {
-    if (document.getElementById('vlUpdateModal')) return;
-    if (sessionStorage.getItem('vl_upd_dismissed_' + latestVer)) return;
-
-    const modal = document.createElement('div');
-    modal.id = 'vlUpdateModal';
-    modal.className = 'modal open';
-    modal.innerHTML = `
-      <div class="modal-box" style="text-align:center">
-        <div class="brand" style="font-size:20px;margin-bottom:6px">تحديث جديد متوفر</div>
-        <div class="muted" style="margin-bottom:14px">الإصدار ${latestVer} متاح الآن — حدّث التطبيق للحصول على أحدث المزايا.</div>
-        ${apkUrl ? `<a class="btn" style="display:block;text-decoration:none" href="${apkUrl}" target="_blank" rel="noopener">تحديث الآن</a>` : ''}
-        <button type="button" class="btn" style="background:#334155;margin-top:8px" id="vlLaterBtn">لاحقاً</button>
-      </div>
-    `;
-    document.body.appendChild(modal);
-    modal.querySelector('#vlLaterBtn').onclick = () => {
-      sessionStorage.setItem('vl_upd_dismissed_' + latestVer, '1');
-      modal.remove();
-    };
-  };
-
-  const checkUpdate = async () => {
-    try {
-      const r = await fetch(`${VERSION_URL}?t=${Date.now()}`, { cache: 'no-store' });
-      if (!r.ok) return;
-      const info = await r.json();
-      if (info?.version && info.version !== CURRENT_VERSION) {
-        showUpdateModal(info.version, info.apk_url || '');
-      }
-    } catch {}
-  };
-
-  window.addEventListener('load', () => setTimeout(checkUpdate, 900));
-})();
-</script>
-<script>
-(() => {
-  const KEY = 'vl_old_prices_v1';
-  const loadMap = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
-  const saveMap = m => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch {} };
-
-  const mountOldPriceField = () => {
-    const prixInp = document.getElementById('pPrix');
-    if (!prixInp || document.getElementById('pOldPrix')) return;
-    const oldInp = document.createElement('input');
-    oldInp.id = 'pOldPrix';
-    oldInp.type = 'number';
-    oldInp.placeholder = 'السعر القديم (اختياري)';
-    prixInp.after(oldInp);
-
-    const btn = Array.from(document.querySelectorAll('#tabAdd button')).find(b => /نشر المنتج/.test(b.textContent || ''));
-    if (btn && !btn.__vlOldPriceHook) {
-      btn.__vlOldPriceHook = true;
-      btn.addEventListener('click', () => {
-        const nom = (document.getElementById('pNom')?.value || '').trim();
-        const oldP = Number(document.getElementById('pOldPrix')?.value || 0);
-        const curP = Number(prixInp.value || 0);
-        if (nom && oldP > curP && curP > 0) {
-          const map = loadMap();
-          map[nom.toLowerCase()] = oldP;
-          saveMap(map);
-        }
-      }, true);
-    }
-  };
-
-  const renderOldPrices = () => {
-    const map = loadMap();
-    document.querySelectorAll('#shopGrid .p-card').forEach(card => {
-      const name = (card.querySelector('b')?.textContent || '').trim().toLowerCase();
-      const priceEl = card.querySelector('.price');
-      if (!name || !priceEl || card.dataset.vlOldDone) return;
-      const oldP = map[name];
-      if (!oldP) return;
-      card.dataset.vlOldDone = '1';
-      const strike = document.createElement('div');
-      strike.style.cssText = 'font-size:12px;color:#94a3b8;text-decoration:line-through';
-      strike.textContent = new Intl.NumberFormat('fr-DZ').format(oldP) + ' دج';
-      priceEl.after(strike);
-    });
-
-    const box = document.getElementById('editBox');
-    const title = box?.querySelector('#cTitle, h3');
-    if (box && title && !box.dataset.vlOldModalDone) {
-      const txt = title.textContent || '';
-      const hit = Object.keys(map).find(k => txt.toLowerCase().includes(k));
-      if (hit) {
-        box.dataset.vlOldModalDone = '1';
-        const strike = document.createElement('div');
-        strike.style.cssText = 'font-size:13px;color:#94a3b8;text-decoration:line-through;margin-bottom:6px';
-        strike.textContent = 'السعر السابق: ' + new Intl.NumberFormat('fr-DZ').format(map[hit]) + ' دج';
-        title.after(strike);
-      }
-    }
-  };
-
-  setInterval(() => { mountOldPriceField(); renderOldPrices(); }, 500);
-})();
-</script>
-<script>
-(() => {
-  const ADDR_KEY = 'vl_orders_addr_v1';
-  const loadAddr = () => { try { return JSON.parse(localStorage.getItem(ADDR_KEY) || '{}'); } catch { return {}; } };
-  const saveAddr = m => { try { localStorage.setItem(ADDR_KEY, JSON.stringify(m)); } catch {} };
-
-  document.addEventListener('click', e => {
-    const btn = e.target?.closest?.('#cSubmit');
-    if (!btn) return;
-    const box = document.getElementById('editBox');
-    const tel = (box?.querySelector('#cTel')?.value || '').trim();
-    const addr = (box?.querySelector('#cAddr')?.value || '').trim();
-    if (!addr) return;
-    const map = loadAddr();
-    map._last = addr;
-    if (tel) map[tel] = addr;
-    saveAddr(map);
-  }, true);
-
-  let lastSig = '';
-  const enrichOrders = async () => {
-    const sb = window.sb;
-    const tbody = document.getElementById('ordersTbody');
-    const table = tbody?.closest('table');
-    if (!sb || !tbody || !table) return;
-
-    const rows = Array.from(tbody.querySelectorAll('tr'));
-    if (!rows.length || rows[0].cells.length < 7) return;
-
-    const headRow = table.querySelector('thead tr');
-    if (headRow && !headRow.querySelector('[data-vl-addr-th]')) {
-      const th = document.createElement('th');
-      th.dataset.vlAddrTh = '1';
-      th.textContent = 'العنوان';
-      const lastTh = headRow.lastElementChild;
-      lastTh ? headRow.insertBefore(th, lastTh) : headRow.appendChild(th);
-    }
-
-    const sig = rows.map(r => r.textContent.trim()).join('||') + '|' + rows.length;
-    if (sig === lastSig && rows.every(r => r.dataset.vlOrderDone)) return;
-    lastSig = sig;
-
-    const [{ data: orders }, { data: prods }] = await Promise.all([
-      sb.from('commandes').select('*').order('cree', { ascending: false }),
-      sb.from('produits').select('id,nom,photos')
-    ]);
-    if (!orders) return;
-
-    const imgById = {}, imgByName = {};
-    (prods || []).forEach(p => {
-      const u = (Array.isArray(p.photos) && p.photos[0]) || '';
-      if (u) {
-        imgById[String(p.id)] = u;
-        if (p.nom) imgByName[String(p.nom).toLowerCase()] = u;
-      }
-    });
-
-    const addrMap = loadAddr();
-
-    rows.forEach((tr, i) => {
-      const o = orders[i];
-      if (!o) return;
-      const cells = Array.from(tr.children);
-      const tel = String(o.tel || '').trim();
-      const addr = String(o.adresse || o.commune || addrMap[tel] || addrMap._last || '-').trim();
-
-      let addrTd = tr.querySelector('td[data-vl-addr-td]');
-      if (!addrTd) {
-        addrTd = document.createElement('td');
-        addrTd.dataset.vlAddrTd = '1';
-        const lastTd = tr.lastElementChild;
-        lastTd ? tr.insertBefore(addrTd, lastTd) : tr.appendChild(addrTd);
-      }
-      addrTd.textContent = addr;
-      addrTd.title = addr;
-
-      const kindCell = cells[4];
-      if (!kindCell) return;
-
-      const lines = Array.isArray(o.lignes) ? o.lignes : [];
-      const first = lines[0] || {};
-      const name = first.nom || kindCell.textContent.trim() || '-';
-      const color = first.couleur || '';
-      const size = first.taille || '';
-      const qty = first.q || first.quantite || 1;
-      const img = imgById[String(first.id || first.produit_id || '')]
-        || imgByName[String(name).toLowerCase()]
-        || Object.entries(imgByName).find(([k]) => String(name).toLowerCase().includes(k))?.[1]
-        || '';
-
-      const meta = [color && `اللون: ${color}`, size && `المقاس: ${size}`, `الكمية: ${qty}`].filter(Boolean).join(' • ');
-      kindCell.innerHTML = `
-        <div style="display:flex;align-items:center;gap:8px">
-          ${img ? `<img src="${img}" style="width:40px;height:40px;object-fit:cover;border-radius:8px;flex-shrink:0">` : ''}
-          <div>
-            <b>${name}</b>
-            <div style="font-size:11px;color:#94a3b8">${meta}</div>
-          </div>
-        </div>
-      `;
-      tr.dataset.vlOrderDone = '1';
-    });
-  };
-
-  setInterval(enrichOrders, 900);
-})();
-</script>
-<script>
-(() => {
-  const s = document.createElement('style');
-  s.textContent = `
-    #cColorRow .pill span[style*="border-radius:999px"]{
-      width:22px!important;height:22px!important;border:2px solid rgba(255,255,255,.75)!important;flex-shrink:0
-    }
-    #ordersTbody span[style*="border-radius:999px"]{
-      width:18px!important;height:18px!important;display:inline-block;vertical-align:middle;margin-inline:4px
-    }
-  `;
-  document.head.appendChild(s);
-
-  const COLOR_HEX = {
-    'أسود':'#111827','اسود':'#111827','noir':'#111827',
-    'أبيض':'#f8fafc','ابيض':'#f8fafc','blanc':'#f8fafc',
-    'أحمر':'#ef4444','احمر':'#ef4444','rouge':'#ef4444',
-    'أزرق':'#2563eb','ازرق':'#2563eb','bleu':'#2563eb',
-    'أخضر':'#16a34a','اخضر':'#16a34a','vert':'#16a34a',
-    'أصفر':'#eab308','اصفر':'#eab308','jaune':'#eab308'
-  };
-
-  const addDotToOrders = () => {
-    document.querySelectorAll('#ordersTbody tr').forEach(tr => {
-      const cell = tr.children[4];
-      if (!cell || cell.dataset.vlDotBig) return;
-      const txt = cell.textContent || '';
-      const m = txt.match(/اللون[:\s]*([^\s•|]+)/);
-      if (!m) return;
-      const name = m[1].trim();
-      const hex = COLOR_HEX[name.toLowerCase()] || '#7c3aed';
-      cell.dataset.vlDotBig = '1';
-      cell.innerHTML = cell.innerHTML.replace(
-        name,
-        `<span style="width:18px;height:18px;border-radius:999px;background:${hex};border:1.5px solid rgba(255,255,255,.65);display:inline-block;vertical-align:middle;margin-inline:3px"></span>${name}`
-      );
-    });
-  };
-  setInterval(addDotToOrders, 700);
-})();
-</script>
-<script>
-(() => {
-  const LOGO = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
-  const fixUI = () => {
-    document.querySelectorAll('img').forEach(img => {
-      if (img.complete && img.naturalWidth === 0 && !img.dataset.vlFixed) {
-        img.dataset.vlFixed = '1';
-        img.src = LOGO;
-        img.style.objectFit = 'contain';
-        img.style.padding = '14px';
-        img.style.background = '#0f1117';
-      }
-    });
-    document.querySelectorAll('#cColorRow .pill > span:first-child').forEach(dot => {
-      dot.style.width = '22px';
-      dot.style.height = '22px';
-      dot.style.borderRadius = '999px';
-      dot.style.border = '2px solid rgba(255,255,255,.75)';
-      dot.style.flexShrink = '0';
-    });
-  };
-  setInterval(fixUI, 400);
-})();
-</script>
-
-
-
-  
