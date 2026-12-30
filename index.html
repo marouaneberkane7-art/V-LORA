@@ -861,3 +861,187 @@
   setInterval(() => { upgradeColors(); fixColorPills(); }, 300);
 })();
 </script>
+<script>
+(() => {
+  const STORE_KEY = 'vl_add_presets_v1';
+  const getSB = () => window.sb;
+  const MAP = {
+    'أسود':'#111827','اسود':'#111827','noir':'#111827','black':'#111827',
+    'أبيض':'#f8fafc','ابيض':'#f8fafc','blanc':'#f8fafc','white':'#f8fafc',
+    'أحمر':'#ef4444','احمر':'#ef4444','rouge':'#ef4444','red':'#ef4444',
+    'أزرق':'#2563eb','ازرق':'#2563eb','bleu':'#2563eb','blue':'#2563eb',
+    'أخضر':'#16a34a','اخضر':'#16a34a','vert':'#16a34a','green':'#16a34a',
+    'أصفر':'#eab308','اصفر':'#eab308','jaune':'#eab308','yellow':'#eab308'
+  };
+  const guessHex = n => MAP[String(n || '').trim().toLowerCase()] || '#7c3aed';
+  const DEFAULTS = {
+    sizes: ['S','M','L','XL'],
+    colors: [{ name:'أسود', hex:'#111827', img:'' }, { name:'أبيض', hex:'#f8fafc', img:'' }],
+    quals: [{ name:'قطن', price:'500' }, { name:'بلاستيك', price:'300' }]
+  };
+
+  const loadPresets = () => {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+      return {
+        sizes: Array.isArray(d?.sizes) && d.sizes.length ? d.sizes : DEFAULTS.sizes,
+        colors: Array.isArray(d?.colors) && d.colors.length ? d.colors : DEFAULTS.colors,
+        quals: Array.isArray(d?.quals) && d.quals.length ? d.quals : DEFAULTS.quals
+      };
+    } catch { return DEFAULTS; }
+  };
+
+  const makeSizeRow = (val = '') => {
+    const r = document.createElement('div');
+    r.style.cssText = 'display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center';
+    r.innerHTML = `<input class="v-item" placeholder="مثال: S أو M أو L" value="${val}" /><button type="button" class="mini q-del" style="background:#dc2626">×</button>`;
+    r.querySelector('.q-del').onclick = () => r.remove();
+    return r;
+  };
+
+  const makeColorRow = (name = '', hex = '#7c3aed', img = '') => {
+    const r = document.createElement('div');
+    r.style.cssText = 'display:grid;grid-template-columns:44px 1fr 44px auto;gap:8px;align-items:center';
+    r.innerHTML = `
+      <input type="color" class="c-hex" value="${hex}" style="padding:2px;height:40px;cursor:pointer" />
+      <input type="text" class="v-item c-name" placeholder="مثال: أحمر" value="${name}" />
+      <label class="hdr-btn c-img-lbl" style="width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:10px;overflow:hidden;cursor:pointer" title="صورة اللون">
+        ${img ? `<img src="${img}" style="width:100%;height:100%;object-fit:cover">` : '🖼'}
+        <input type="file" accept="image/*" class="c-img-file" style="display:none" />
+      </label>
+      <button type="button" class="mini q-del" style="background:#dc2626">×</button>
+    `;
+    r.dataset.imgUrl = img;
+    const fInp = r.querySelector('.c-img-file');
+    fInp.onchange = async () => {
+      const f = fInp.files?.[0];
+      if (!f) return;
+      const sb = getSB();
+      if (sb) {
+        const path = `colors/${Date.now()}-${f.name.replace(/\s+/g,'_')}`;
+        const { error } = await sb.storage.from('produits').upload(path, f);
+        if (!error) {
+          const url = sb.storage.from('produits').getPublicUrl(path).data.publicUrl;
+          r.dataset.imgUrl = url;
+          r.querySelector('.c-img-lbl').innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover">`;
+          return;
+        }
+      }
+      const url = URL.createObjectURL(f);
+      r.dataset.imgUrl = url;
+      r.querySelector('.c-img-lbl').innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover">`;
+    };
+    r.querySelector('.q-del').onclick = () => r.remove();
+    return r;
+  };
+
+  const makeQualRow = (name = '', price = '') => {
+    const r = document.createElement('div');
+    r.style.cssText = 'display:grid;grid-template-columns:1fr 120px auto;gap:8px;align-items:center';
+    r.innerHTML = `
+      <input class="q-name" placeholder="مثال: قطن أو بلاستيك" value="${name}" />
+      <input class="q-price" type="number" placeholder="السعر (دج)" value="${price}" />
+      <button type="button" class="mini q-del" style="background:#dc2626">×</button>
+    `;
+    r.querySelector('.q-del').onclick = () => r.remove();
+    return r;
+  };
+
+  const saveCurrentPresets = () => {
+    const sizes = Array.from(document.querySelectorAll('#vlSizeBox .v-item')).map(i => i.value.trim()).filter(Boolean);
+    const colors = Array.from(document.querySelectorAll('#vlColorBox .rows > div')).map(r => ({
+      name: (r.querySelector('.c-name')?.value || '').trim(),
+      hex: (r.querySelector('.c-hex')?.value || '#7c3aed').trim(),
+      img: (r.dataset.imgUrl || '').trim()
+    })).filter(x => x.name);
+    const quals = Array.from(document.querySelectorAll('#vlQualRows > div')).map(r => ({
+      name: (r.querySelector('.q-name')?.value || '').trim(),
+      price: (r.querySelector('.q-price')?.value || '').trim()
+    })).filter(x => x.name && Number(x.price) > 0);
+    if (sizes.length || colors.length || quals.length) {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        sizes: sizes.length ? sizes : DEFAULTS.sizes,
+        colors: colors.length ? colors : DEFAULTS.colors,
+        quals: quals.length ? quals : DEFAULTS.quals
+      }));
+    }
+  };
+
+  const initPersistentBoxes = () => {
+    const tInp = document.getElementById('pTaille');
+    const cInp = document.getElementById('pCouleur');
+    if (!tInp || !cInp) return;
+
+    const presets = loadPresets();
+
+    let sizeBox = document.getElementById('vlSizeBox');
+    if (!sizeBox) {
+      sizeBox = document.createElement('div');
+      sizeBox.id = 'vlSizeBox';
+      sizeBox.style.cssText = 'grid-column:1/-1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px';
+      sizeBox.innerHTML = `<div class="muted" style="color:var(--gold);font-weight:700">المقاسات</div><div class="rows" style="display:flex;flex-direction:column;gap:8px"></div><button type="button" class="hdr-btn add-btn" style="align-self:flex-start">+ إضافة مقاس</button>`;
+      tInp.style.display = 'none';
+      tInp.after(sizeBox);
+    }
+    const sizeRows = sizeBox.querySelector('.rows');
+    const sizeAdd = sizeBox.querySelector('.add-btn');
+    if (sizeRows && !sizeRows.children.length) presets.sizes.forEach(s => sizeRows.appendChild(makeSizeRow(s)));
+    if (sizeAdd && !sizeAdd.__vlP) {
+      sizeAdd.__vlP = true;
+      sizeAdd.onclick = () => { sizeRows.appendChild(makeSizeRow('')); sizeRows.lastElementChild?.querySelector('input')?.focus(); };
+    }
+
+    let colorBox = document.getElementById('vlColorBox');
+    if (!colorBox) {
+      colorBox = document.createElement('div');
+      colorBox.id = 'vlColorBox';
+      colorBox.style.cssText = 'grid-column:1/-1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px';
+      colorBox.innerHTML = `<div class="muted" style="color:var(--gold);font-weight:700">الألوان</div><div class="rows" style="display:flex;flex-direction:column;gap:8px"></div><button type="button" class="hdr-btn add-btn" style="align-self:flex-start">+ إضافة لون</button>`;
+      cInp.style.display = 'none';
+      cInp.after(colorBox);
+    }
+    const colorRows = colorBox.querySelector('.rows');
+    const colorAdd = colorBox.querySelector('.add-btn');
+    if (colorRows && !colorRows.children.length) presets.colors.forEach(c => colorRows.appendChild(makeColorRow(c.name, c.hex || guessHex(c.name), c.img || '')));
+    if (colorAdd && !colorAdd.__vlP) {
+      colorAdd.__vlP = true;
+      colorAdd.onclick = () => { colorRows.appendChild(makeColorRow('', '#7c3aed', '')); colorRows.lastElementChild?.querySelector('.c-name')?.focus(); };
+    }
+
+    const qualRows = document.getElementById('vlQualRows');
+    const qualAdd = document.getElementById('vlAddQualRow');
+    if (qualRows && !qualRows.children.length) presets.quals.forEach(q => qualRows.appendChild(makeQualRow(q.name, q.price)));
+    if (qualAdd && !qualAdd.__vlP) {
+      qualAdd.__vlP = true;
+      qualAdd.onclick = () => { qualRows.appendChild(makeQualRow('', '')); qualRows.lastElementChild?.querySelector('.q-name')?.focus(); };
+    }
+
+    const pubBtn = Array.from(document.querySelectorAll('#tabAdd button')).find(b => /نشر المنتج/.test(b.textContent || ''));
+    if (pubBtn && !pubBtn.__vlPSync) {
+      pubBtn.__vlPSync = true;
+      pubBtn.addEventListener('click', () => {
+        saveCurrentPresets();
+        const sizes = Array.from(sizeRows.querySelectorAll('.v-item')).map(i => i.value.trim()).filter(Boolean).join(',');
+        if (sizes && !String(tInp.value || '').startsWith('PERF_OPT:')) tInp.value = sizes;
+
+        const colors = Array.from(colorRows.children).map(r => {
+          const name = (r.querySelector('.c-name')?.value || '').trim();
+          const hex = (r.querySelector('.c-hex')?.value || '#7c3aed').trim();
+          const img = (r.dataset.imgUrl || '').trim();
+          return name ? `${name}~${hex}~${encodeURIComponent(img)}` : '';
+        }).filter(Boolean).join(',');
+
+        const quals = Array.from(qualRows?.children || []).map(r => {
+          const n = (r.querySelector('.q-name')?.value || '').trim();
+          const p = Number(r.querySelector('.q-price')?.value || 0);
+          return n && p > 0 ? `${n}:${p}` : '';
+        }).filter(Boolean).join(',');
+
+        cInp.value = (colors ? `CLR_OPT:${colors}` : '') + (quals ? `|QUAL:${quals}` : '');
+      }, true);
+    }
+  };
+
+  setInterval(initPersistentBoxes, 500);
+})();
+</script>
