@@ -296,6 +296,7 @@
       'أصفر':'#eab308','اصفر':'#eab308','jaune':'#eab308','yellow':'#eab308'
     };
     const guessHex = n => COLOR_MAP[String(n || '').trim().toLowerCase()] || '#7c3aed';
+    const escHtml = s => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
     const fmt = n => new Intl.NumberFormat('fr-DZ').format(Number(n || 0)) + ' دج';
     let prodsCache = [], wilayasCache = [], shopFilter = 'all';
@@ -611,6 +612,7 @@
 
       let selSize = perfOpts ? perfOpts[0].label : (sizes[0] || '');
       let selColor = colorOpts[0]?.name || '';
+      let selColorHex = colorOpts[0]?.hex || guessHex(selColor);
       let unitPrice = perfOpts ? perfOpts[0].price : Number(p.prix || 0);
       let qualPrice = qualOpts.length ? qualOpts[0].price : 0;
       let selQual = qualOpts.length ? qualOpts[0].label : '';
@@ -680,6 +682,8 @@
         box.querySelectorAll('#cColorRow [data-color]').forEach(x=>x.classList.remove('active'));
         b.classList.add('active');
         selColor = b.dataset.color;
+        const sw = b.querySelector('span[style*="border-radius:999px"]');
+        selColorHex = (sw && sw.style.background) || guessHex(selColor);
         const img = box.querySelector('#cMainImg');
         if (b.dataset.img && img) img.src = b.dataset.img;
       });
@@ -699,7 +703,7 @@
         const addr = selQual ? `${rawAddr} (${selQual})` : rawAddr;
         const { error } = await sb.rpc('commander', {
           p_nom:nom, p_tel:tel, p_wilaya:wilaya, p_commune:rawAddr, p_adresse:addr, p_mode:mode,
-          p_lignes:[{ id:p.id, nom:p.nom, taille:selSize, couleur:selColor, q:qty, prix:unitPrice + qualPrice }]
+          p_lignes:[{ id:p.id, nom:p.nom, taille:selSize, couleur:selColor, couleur_hex:selColorHex, photo:photos[0]||'', q:qty, prix:unitPrice + qualPrice }]
         });
         if (error) return alert(error.message);
         alert('تم تسجيل طلبك بنجاح!'); closeEdit();
@@ -816,8 +820,20 @@
         </div></article>`).join('') || '<p class="muted">لا توجد منتجات.</p>';
       document.getElementById('ordersTbody').innerHTML = listO.map(o => {
         const parts = String(o.nom||'').trim().split(/\s+/).filter(Boolean);
-        const kind = (o.lignes||[]).map(x => `${x.nom||''} (${x.q||x.quantite||1})`).join('، ') || '-';
-        return `<tr><td>${parts[0]||'زبون'}</td><td>${parts.slice(1).join(' ')||'-'}</td><td dir="ltr">${o.tel||'-'}</td><td>${o.wilaya||''} / ${o.mode||''}</td><td>${kind}</td><td>${fmt(o.total)}</td>
+        const lines = Array.isArray(o.lignes) ? o.lignes : [];
+        const kind = lines.map(x => {
+          const prod = prodsCache.find(p => String(p.id) === String(x.id));
+          const cOpts = prod ? parseColorOpts(prod.couleur || '') : [];
+          const matched = cOpts.find(c => c.name === x.couleur);
+          const photo = x.photo || matched?.img || (prod?.photos && prod.photos[0]) || '';
+          const thumb = photo ? `<img src="${escHtml(photo)}" alt="" style="width:42px;height:42px;object-fit:cover;border-radius:8px;border:1px solid var(--border);flex-shrink:0" />` : '';
+          const hex = x.couleur_hex || matched?.hex || (x.couleur ? guessHex(x.couleur) : '');
+          const dot = x.couleur ? `<span style="display:inline-block;width:12px;height:12px;border-radius:999px;background:${escHtml(hex)};border:1px solid rgba(255,255,255,.55);vertical-align:middle;margin-left:4px"></span>` : '';
+          const meta = [x.taille ? `مقاس: ${x.taille}` : '', x.couleur ? `${dot}${x.couleur}` : ''].filter(Boolean).join(' | ');
+          return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">${thumb}<div><b>${escHtml(x.nom||'')}</b> (${x.q||x.quantite||1})${meta ? `<div class="muted">${meta}</div>` : ''}</div></div>`;
+        }).join('') || '-';
+        const place = [o.wilaya||'', o.commune||o.adresse||'', o.mode||''].filter(Boolean).join(' / ');
+        return `<tr><td>${escHtml(parts[0]||'زبون')}</td><td>${escHtml(parts.slice(1).join(' ')||'-')}</td><td dir="ltr">${escHtml(o.tel||'-')}</td><td style="white-space:normal;min-width:160px">${escHtml(place)}</td><td style="white-space:normal;min-width:190px">${kind}</td><td>${fmt(o.total)}</td>
           <td><select onchange="setStatus('${o.id}',this.value)">${['attente','confirmee','preparation','expediee','livree','annulee'].map(s=>`<option value="${s}" ${o.statut===s?'selected':''}>${s}</option>`).join('')}</select></td>
           <td><button class="mini" style="background:#dc2626" onclick="delOrder('${o.id}')">حذف</button></td></tr>`;
       }).join('') || '<tr><td colspan="8">لا توجد طلبيات.</td></tr>';
