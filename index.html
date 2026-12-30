@@ -355,10 +355,6 @@
       return r;
     };
 
-    addSizeRow('');
-    addColorRow('', '#7c3aed', '');
-    addQualRow('', '');
-
     document.getElementById('vlAddSizeRow').onclick = () => addSizeRow('').querySelector('input')?.focus();
     document.getElementById('vlAddColorRow').onclick = () => addColorRow('', '#7c3aed', '').querySelector('.c-name')?.focus();
     document.getElementById('vlAddQualRow').onclick = () => addQualRow('', '').querySelector('.q-name')?.focus();
@@ -581,8 +577,9 @@
       if (!p) return;
       const photos = (p.photos && p.photos.length) ? p.photos : ['https://placehold.co/600x400/171b28/eab308?text=BOUTIQUE+FIFI'];
       const perfOpts = parsePerfOpts(p.taille);
-      const sizes = perfOpts ? [] : (p.taille || 'S,M,L,XL').split(',').map(s => s.trim()).filter(Boolean);
-      const colorOpts = parseColorOpts(p.couleur || 'أسود,أبيض');
+      const sizes = perfOpts ? [] : (p.taille ? p.taille.split(',').map(s => s.trim()).filter(Boolean) : ['S','M','L','XL']);
+      const parsedColors = parseColorOpts(p.couleur || '');
+      const colorOpts = parsedColors.length ? parsedColors : [{ name:'أسود', hex:'#111827', img:'' }, { name:'أبيض', hex:'#f8fafc', img:'' }];
       const qualOpts = parseQualOpts(p.couleur);
 
       let selSize = perfOpts ? perfOpts[0].label : (sizes[0] || '');
