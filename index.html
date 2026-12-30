@@ -1060,10 +1060,15 @@
     saveAddr(map);
   }, true);
 
-  const enrichOrdersTable = () => {
+  let lastSig = '';
+  const enrichOrders = async () => {
+    const sb = window.sb;
     const tbody = document.getElementById('ordersTbody');
     const table = tbody?.closest('table');
-    if (!tbody || !table) return;
+    if (!sb || !tbody || !table) return;
+
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    if (!rows.length || rows[0].cells.length < 7) return;
 
     const headRow = table.querySelector('thead tr');
     if (headRow && !headRow.querySelector('[data-vl-addr-th]')) {
@@ -1074,56 +1079,76 @@
       lastTh ? headRow.insertBefore(th, lastTh) : headRow.appendChild(th);
     }
 
-    const prods = window.prodsCache || [];
-    const byId = {}, byName = {};
-    prods.forEach(p => {
-      const img = (Array.isArray(p.photos) && p.photos[0]) || '';
-      if (img) {
-        byId[String(p.id)] = img;
-        if (p.nom) byName[String(p.nom).toLowerCase()] = img;
+    const sig = rows.map(r => r.textContent.trim()).join('||') + '|' + rows.length;
+    if (sig === lastSig && rows.every(r => r.dataset.vlOrderDone)) return;
+    lastSig = sig;
+
+    const [{ data: orders }, { data: prods }] = await Promise.all([
+      sb.from('commandes').select('*').order('cree', { ascending: false }),
+      sb.from('produits').select('id,nom,photos')
+    ]);
+    if (!orders) return;
+
+    const imgById = {}, imgByName = {};
+    (prods || []).forEach(p => {
+      const u = (Array.isArray(p.photos) && p.photos[0]) || '';
+      if (u) {
+        imgById[String(p.id)] = u;
+        if (p.nom) imgByName[String(p.nom).toLowerCase()] = u;
       }
     });
 
     const addrMap = loadAddr();
-    tbody.querySelectorAll('tr').forEach(tr => {
-      if (tr.dataset.vlOrderRich) return;
+
+    rows.forEach((tr, i) => {
+      const o = orders[i];
+      if (!o) return;
       const cells = Array.from(tr.children);
-      if (cells.length < 7) return;
-      tr.dataset.vlOrderRich = '1';
+      const tel = String(o.tel || '').trim();
+      const addr = String(o.adresse || o.commune || addrMap[tel] || addrMap._last || '-').trim();
 
-      const telTxt = (cells[2]?.textContent || '').trim();
-      const addrVal = addrMap[telTxt] || addrMap._last || '-';
-
-      if (!tr.querySelector('td[data-vl-addr-td]')) {
-        const td = document.createElement('td');
-        td.dataset.vlAddrTd = '1';
-        td.textContent = addrVal;
-        td.title = addrVal;
+      let addrTd = tr.querySelector('td[data-vl-addr-td]');
+      if (!addrTd) {
+        addrTd = document.createElement('td');
+        addrTd.dataset.vlAddrTd = '1';
         const lastTd = tr.lastElementChild;
-        lastTd ? tr.insertBefore(td, lastTd) : tr.appendChild(td);
+        lastTd ? tr.insertBefore(addrTd, lastTd) : tr.appendChild(addrTd);
       }
+      addrTd.textContent = addr;
+      addrTd.title = addr;
 
       const kindCell = cells[4];
-      if (kindCell) {
-        const raw = kindCell.textContent.trim();
-        const hitName = Object.keys(byName).find(n => raw.toLowerCase().includes(n));
-        const img = (hitName && byName[hitName]) || '';
-        const metaMatch = raw.match(/\(([^)]+)\)/);
-        const meta = metaMatch ? metaMatch[1] : '';
-        kindCell.innerHTML = `
-          <div style="display:flex;align-items:center;gap:8px">
-            ${img ? `<img src="${img}" style="width:38px;height:38px;object-fit:cover;border-radius:8px;flex-shrink:0">` : ''}
-            <div>
-              <b>${raw || '-'}</b>
-              ${meta ? `<div style="font-size:11px;color:#94a3b8">${meta}</div>` : ''}
-            </div>
+      if (!kindCell) return;
+
+      const lines = Array.isArray(o.lignes) ? o.lignes : [];
+      const first = lines[0] || {};
+      const name = first.nom || kindCell.textContent.trim() || '-';
+      const color = first.couleur || '';
+      const size = first.taille || '';
+      const qty = first.q || first.quantite || 1;
+      const img = imgById[String(first.id || first.produit_id || '')]
+        || imgByName[String(name).toLowerCase()]
+        || Object.entries(imgByName).find(([k]) => String(name).toLowerCase().includes(k))?.[1]
+        || '';
+
+      const meta = [color && `اللون: ${color}`, size && `المقاس: ${size}`, `الكمية: ${qty}`].filter(Boolean).join(' • ');
+      kindCell.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px">
+          ${img ? `<img src="${img}" style="width:40px;height:40px;object-fit:cover;border-radius:8px;flex-shrink:0">` : ''}
+          <div>
+            <b>${name}</b>
+            <div style="font-size:11px;color:#94a3b8">${meta}</div>
           </div>
-        `;
-      }
+        </div>
+      `;
+      tr.dataset.vlOrderDone = '1';
     });
   };
 
-  setInterval(enrichOrdersTable, 800);
+  setInterval(enrichOrders, 900);
 })();
 </script>
 
+
+
+  
