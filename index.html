@@ -851,3 +851,60 @@
   setInterval(initEmptyZimamVariants, 300);
 })();
 </script>
+<script>
+(() => {
+  const upgradePerfumeRows = () => {
+    const grid = document.getElementById('perfumeGrid');
+    const inputsBox = document.getElementById('perfumeInputs');
+    if (!grid || !inputsBox || grid.dataset.vlPerfRows) return;
+    grid.dataset.vlPerfRows = '1';
+
+    inputsBox.className = '';
+    inputsBox.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+    inputsBox.innerHTML = '';
+
+    const addVolRow = (vol = '', price = '') => {
+      const r = document.createElement('div');
+      r.style.cssText = 'display:grid;grid-template-columns:1fr 120px auto;gap:8px;align-items:center';
+      r.innerHTML = `
+        <input class="perf-vol" placeholder="مثال: 30ml أو 50ml" value="${vol}" dir="ltr" />
+        <input class="perf-price" type="number" placeholder="السعر (دج)" value="${price}" />
+        <button type="button" class="mini q-del" style="background:#dc2626">×</button>
+      `;
+      r.querySelector('.q-del').onclick = () => r.remove();
+      inputsBox.appendChild(r);
+      return r;
+    };
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'hdr-btn';
+    addBtn.textContent = '+ إضافة حجم';
+    addBtn.style.cssText = 'align-self:flex-start;margin-top:8px';
+    addBtn.onclick = () => addVolRow('', '').querySelector('.perf-vol')?.focus();
+    grid.appendChild(addBtn);
+
+    const pubBtn = Array.from(document.querySelectorAll('#tabAdd button')).find(b => /نشر المنتج/.test(b.textContent || ''));
+    if (pubBtn && !pubBtn.__vlPerfHook) {
+      pubBtn.__vlPerfHook = true;
+      pubBtn.addEventListener('click', () => {
+        if (document.getElementById('pType')?.value !== 'parfum') return;
+        const rows = Array.from(inputsBox.children).map(r => {
+          const v = (r.querySelector('.perf-vol')?.value || '').trim();
+          const p = Number(r.querySelector('.perf-price')?.value || 0);
+          return v && p > 0 ? `${v}:${p}` : '';
+        }).filter(Boolean);
+        const tInp = document.getElementById('pTaille');
+        const pInp = document.getElementById('pPrix');
+        if (rows.length && tInp) {
+          tInp.value = `PERF_OPT:${rows.join(',')}`;
+          if (pInp && (!Number(pInp.value) || Number(pInp.value) <= 0)) {
+            pInp.value = String(rows[0].split(':')[1]);
+          }
+        }
+      }, true);
+    }
+  };
+  setInterval(upgradePerfumeRows, 400);
+})();
+</script>
