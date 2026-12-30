@@ -152,6 +152,7 @@
           <input id="pMarque" placeholder="الماركة" />
           <input id="pCode" placeholder="Code produit" dir="ltr" />
           <input id="pPrix" type="number" placeholder="السعر (دج)" />
+          <input id="pOldPrix" type="number" placeholder="السعر القديم (اختياري)" />
           <select id="pCat"><option value="Mixte">Mixte</option><option value="Homme">Homme</option><option value="Femme">Femme</option></select>
           <input id="pStock" type="number" placeholder="المخزون" />
           <input id="pTaille" placeholder="المقاسات (S,M,L,XL)" style="display:none" />
@@ -556,13 +557,21 @@
       document.getElementById('shopGrid').innerHTML = list.map(p => {
         const img = (p.photos && p.photos[0]) || 'https://placehold.co/600x400/171b28/eab308?text=BOUTIQUE+FIFI';
         const out = Number(p.stock || 0) < 1;
+        const rawDesc = String(p.description || '');
+        const mOld = rawDesc.match(/\|OLD:(\d+(?:\.\d+)?)/);
+        const oldPrice = mOld ? Number(mOld[1]) : 0;
+        const cleanDesc = rawDesc.replace(/\|OLD:\d+(?:\.\d+)?/g, '');
+        const oldHtml = oldPrice > Number(p.prix || 0)
+          ? `<div class="muted" style="text-decoration:line-through;color:#f87171">${fmt(oldPrice)}</div>`
+          : '';
         return `<article class="p-card">
           ${out ? '<span class="badge-out">Épuisé</span>' : ''}
           <img class="p-img" src="${img}" alt="${p.nom || ''}" onclick="openCustomerOrder('${p.id}')" />
           <div class="p-body">
             <b>${p.nom || ''}</b>
-            <div class="muted">${p.description || p.marque || ''}</div>
+            <div class="muted">${cleanDesc || p.marque || ''}</div>
             <div class="price">${fmt(p.prix)}</div>
+            ${oldHtml}
             <button class="mini" style="background:var(--accent)" ${out ? 'disabled' : ''} onclick="openCustomerOrder('${p.id}')">${out ? 'Épuisé' : 'اطلب الآن'}</button>
           </div>
         </article>`;
@@ -756,14 +765,16 @@
 
       const couleur = (colorItems ? `CLR_OPT:${colorItems}` : '') + (quals ? `|QUAL:${quals}` : '');
 
+      const oldPrixVal = Number(document.getElementById('pOldPrix').value || 0);
+      const descWithOld = oldPrixVal > prix ? `${description}|OLD:${oldPrixVal}` : description;
       const { error } = await sb.from('produits').insert({
         type_produit:type, nom:document.getElementById('pNom').value.trim(), marque:document.getElementById('pMarque').value.trim(),
-        prix, description, categorie:document.getElementById('pCat').value,
+        prix, description:descWithOld, categorie:document.getElementById('pCat').value,
         stock:Number(document.getElementById('pStock').value||0), taille, couleur, photos, publie:true
       });
       document.getElementById('addMsg').textContent = error ? error.message : 'تم نشر المنتج!';
       if (!error) {
-        ['pNom','pMarque','pCode','pPrix','pStock','pPhotos','pDescShort'].forEach(id => document.getElementById(id).value = '');
+        ['pNom','pMarque','pCode','pPrix','pOldPrix','pStock','pPhotos','pDescShort'].forEach(id => document.getElementById(id).value = '');
         document.getElementById('perfumeRows').innerHTML = '';
         resetVariantPanels();
         stagedFiles.forEach(item => URL.revokeObjectURL(item.url));
@@ -776,20 +787,28 @@
     window.closeEdit = () => document.getElementById('editModal').classList.remove('open');
     window.openEdit = id => {
       const p = prodsCache.find(x => String(x.id) === String(id)); if (!p) return;
+      const rawD = String(p.description || '');
+      const mO = rawD.match(/\|OLD:(\d+(?:\.\d+)?)/);
+      const oldP = mO ? mO[1] : '';
+      const cleanD = rawD.replace(/\|OLD:\d+(?:\.\d+)?/g, '');
       document.getElementById('editBox').innerHTML = `
         <h3 style="margin:0 0 10px">تعديل المنتج</h3>
         <input id="eNom" value="${(p.nom||'').replace(/"/g,'&quot;')}" style="margin-bottom:8px" />
-        <div class="grid-in"><input id="ePrix" type="number" value="${p.prix??0}" /><input id="eStock" type="number" value="${p.stock??0}" /></div>
-        <input id="eDesc" value="${(p.description||'').replace(/"/g,'&quot;')}" placeholder="وصف صغير" style="margin-top:8px" />
+        <div class="grid-in"><input id="ePrix" type="number" value="${p.prix??0}" /><input id="eOldPrix" type="number" value="${oldP}" placeholder="السعر القديم (اختياري)" /><input id="eStock" type="number" value="${p.stock??0}" /></div>
+        <input id="eDesc" value="${cleanD.replace(/"/g,'&quot;')}" placeholder="وصف صغير" style="margin-top:8px" />
         <button class="btn" onclick="saveEdit('${p.id}')">حفظ</button>
         <button class="btn" style="background:#334155" onclick="closeEdit()">إلغاء</button>
       `;
       document.getElementById('editModal').classList.add('open');
     };
     window.saveEdit = async id => {
+      const newP = Number(document.getElementById('ePrix').value||0);
+      const oldP = Number(document.getElementById('eOldPrix')?.value||0);
+      const baseD = document.getElementById('eDesc').value.trim().replace(/\|OLD:\d+(?:\.\d+)?/g, '');
+      const desc = oldP > newP ? `${baseD}|OLD:${oldP}` : baseD;
       const { error } = await sb.from('produits').update({
-        nom:document.getElementById('eNom').value.trim(), prix:Number(document.getElementById('ePrix').value||0),
-        stock:Number(document.getElementById('eStock').value||0), description:document.getElementById('eDesc').value.trim()
+        nom:document.getElementById('eNom').value.trim(), prix:newP,
+        stock:Number(document.getElementById('eStock').value||0), description:desc
       }).eq('id', id);
       if (error) return alert(error.message); closeEdit(); refreshAll();
     };
