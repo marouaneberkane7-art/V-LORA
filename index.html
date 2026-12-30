@@ -812,3 +812,42 @@
   }
 })();
 </script>
+<script>
+(() => {
+  const initEmptyZimamVariants = () => {
+    const hub = document.getElementById('vlVariantsHub');
+    const colorBox = document.getElementById('vlColorBox');
+    const sizeBox = document.getElementById('vlSizeBox');
+    const qualBox = document.getElementById('vlQualityBox');
+    if (!hub || !colorBox || !sizeBox || !qualBox || hub.dataset.vlEmptyInit) return;
+    hub.dataset.vlEmptyInit = '1';
+
+    ['vlColorRows', 'vlSizeRows', 'vlQualRows'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = '';
+    });
+
+    colorBox.classList.add('hidden');
+    sizeBox.classList.add('hidden');
+    qualBox.classList.add('hidden');
+
+    const menu = document.getElementById('vlVarMenu');
+    const btn = document.getElementById('vlVarBtn');
+    if (btn && menu) {
+      btn.onclick = e => { e.stopPropagation(); menu.classList.toggle('hidden'); };
+      document.addEventListener('click', () => menu.classList.add('hidden'));
+      menu.querySelectorAll('[data-pick]').forEach(opt => {
+        opt.onclick = e => {
+          e.stopPropagation();
+          menu.classList.add('hidden');
+          const k = opt.dataset.pick;
+          if (k === 'color') { colorBox.classList.remove('hidden'); document.getElementById('vlAddColorRow')?.click(); }
+          if (k === 'size') { sizeBox.classList.remove('hidden'); document.getElementById('vlAddSizeRow')?.click(); }
+          if (k === 'qual') { qualBox.classList.remove('hidden'); document.getElementById('vlAddQualRow')?.click(); }
+        };
+      });
+    }
+  };
+  setInterval(initEmptyZimamVariants, 300);
+})();
+</script>
