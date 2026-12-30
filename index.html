@@ -1148,6 +1148,47 @@
   setInterval(enrichOrders, 900);
 })();
 </script>
+<script>
+(() => {
+  const s = document.createElement('style');
+  s.textContent = `
+    #cColorRow .pill span[style*="border-radius:999px"]{
+      width:22px!important;height:22px!important;border:2px solid rgba(255,255,255,.75)!important;flex-shrink:0
+    }
+    #ordersTbody span[style*="border-radius:999px"]{
+      width:18px!important;height:18px!important;display:inline-block;vertical-align:middle;margin-inline:4px
+    }
+  `;
+  document.head.appendChild(s);
+
+  const COLOR_HEX = {
+    'أسود':'#111827','اسود':'#111827','noir':'#111827',
+    'أبيض':'#f8fafc','ابيض':'#f8fafc','blanc':'#f8fafc',
+    'أحمر':'#ef4444','احمر':'#ef4444','rouge':'#ef4444',
+    'أزرق':'#2563eb','ازرق':'#2563eb','bleu':'#2563eb',
+    'أخضر':'#16a34a','اخضر':'#16a34a','vert':'#16a34a',
+    'أصفر':'#eab308','اصفر':'#eab308','jaune':'#eab308'
+  };
+
+  const addDotToOrders = () => {
+    document.querySelectorAll('#ordersTbody tr').forEach(tr => {
+      const cell = tr.children[4];
+      if (!cell || cell.dataset.vlDotBig) return;
+      const txt = cell.textContent || '';
+      const m = txt.match(/اللون[:\s]*([^\s•|]+)/);
+      if (!m) return;
+      const name = m[1].trim();
+      const hex = COLOR_HEX[name.toLowerCase()] || '#7c3aed';
+      cell.dataset.vlDotBig = '1';
+      cell.innerHTML = cell.innerHTML.replace(
+        name,
+        `<span style="width:18px;height:18px;border-radius:999px;background:${hex};border:1.5px solid rgba(255,255,255,.65);display:inline-block;vertical-align:middle;margin-inline:3px"></span>${name}`
+      );
+    });
+  };
+  setInterval(addDotToOrders, 700);
+})();
+</script>
 
 
 
