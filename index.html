@@ -1041,4 +1041,89 @@
   setInterval(() => { mountOldPriceField(); renderOldPrices(); }, 500);
 })();
 </script>
+<script>
+(() => {
+  const ADDR_KEY = 'vl_orders_addr_v1';
+  const loadAddr = () => { try { return JSON.parse(localStorage.getItem(ADDR_KEY) || '{}'); } catch { return {}; } };
+  const saveAddr = m => { try { localStorage.setItem(ADDR_KEY, JSON.stringify(m)); } catch {} };
+
+  document.addEventListener('click', e => {
+    const btn = e.target?.closest?.('#cSubmit');
+    if (!btn) return;
+    const box = document.getElementById('editBox');
+    const tel = (box?.querySelector('#cTel')?.value || '').trim();
+    const addr = (box?.querySelector('#cAddr')?.value || '').trim();
+    if (!addr) return;
+    const map = loadAddr();
+    map._last = addr;
+    if (tel) map[tel] = addr;
+    saveAddr(map);
+  }, true);
+
+  const enrichOrdersTable = () => {
+    const tbody = document.getElementById('ordersTbody');
+    const table = tbody?.closest('table');
+    if (!tbody || !table) return;
+
+    const headRow = table.querySelector('thead tr');
+    if (headRow && !headRow.querySelector('[data-vl-addr-th]')) {
+      const th = document.createElement('th');
+      th.dataset.vlAddrTh = '1';
+      th.textContent = 'العنوان';
+      const lastTh = headRow.lastElementChild;
+      lastTh ? headRow.insertBefore(th, lastTh) : headRow.appendChild(th);
+    }
+
+    const prods = window.prodsCache || [];
+    const byId = {}, byName = {};
+    prods.forEach(p => {
+      const img = (Array.isArray(p.photos) && p.photos[0]) || '';
+      if (img) {
+        byId[String(p.id)] = img;
+        if (p.nom) byName[String(p.nom).toLowerCase()] = img;
+      }
+    });
+
+    const addrMap = loadAddr();
+    tbody.querySelectorAll('tr').forEach(tr => {
+      if (tr.dataset.vlOrderRich) return;
+      const cells = Array.from(tr.children);
+      if (cells.length < 7) return;
+      tr.dataset.vlOrderRich = '1';
+
+      const telTxt = (cells[2]?.textContent || '').trim();
+      const addrVal = addrMap[telTxt] || addrMap._last || '-';
+
+      if (!tr.querySelector('td[data-vl-addr-td]')) {
+        const td = document.createElement('td');
+        td.dataset.vlAddrTd = '1';
+        td.textContent = addrVal;
+        td.title = addrVal;
+        const lastTd = tr.lastElementChild;
+        lastTd ? tr.insertBefore(td, lastTd) : tr.appendChild(td);
+      }
+
+      const kindCell = cells[4];
+      if (kindCell) {
+        const raw = kindCell.textContent.trim();
+        const hitName = Object.keys(byName).find(n => raw.toLowerCase().includes(n));
+        const img = (hitName && byName[hitName]) || '';
+        const metaMatch = raw.match(/\(([^)]+)\)/);
+        const meta = metaMatch ? metaMatch[1] : '';
+        kindCell.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px">
+            ${img ? `<img src="${img}" style="width:38px;height:38px;object-fit:cover;border-radius:8px;flex-shrink:0">` : ''}
+            <div>
+              <b>${raw || '-'}</b>
+              ${meta ? `<div style="font-size:11px;color:#94a3b8">${meta}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }
+    });
+  };
+
+  setInterval(enrichOrdersTable, 800);
+})();
+</script>
 
