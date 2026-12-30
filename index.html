@@ -908,3 +908,31 @@
   setInterval(upgradePerfumeRows, 400);
 })();
 </script>
+<script>
+(() => {
+  const APP_VERSION = '1.0.1';
+  const APK_URL = 'https://github.com/marouaneberkane7-art/V-LORA/releases/download/V1.0.1/app-release.apk';
+
+  const apkBtn = document.querySelector('#shopScreen header a[href*="app-release.apk"]');
+  if (apkBtn) apkBtn.href = APK_URL;
+
+  const seenVer = localStorage.getItem('vl_app_ver');
+  if (seenVer && seenVer !== APP_VERSION) {
+    localStorage.setItem('vl_app_ver', APP_VERSION);
+    if ('caches' in window) {
+      caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).catch(() => {});
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => Promise.all(regs.map(r => r.unregister()))).catch(() => {});
+    }
+  } else if (!seenVer) {
+    localStorage.setItem('vl_app_ver', APP_VERSION);
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register(`/sw.js?v=${APP_VERSION}`).catch(() => {});
+    });
+  }
+})();
+</script>
