@@ -355,10 +355,9 @@
       return r;
     };
 
-    ['S','M','L','XL'].forEach(s => addSizeRow(s));
-    ['أسود','أبيض'].forEach(c => addColorRow(c, guessHex(c), ''));
-    addQualRow('قطن', '500');
-    addQualRow('بلاستيك', '300');
+    addSizeRow('');
+    addColorRow('', '#7c3aed', '');
+    addQualRow('', '');
 
     document.getElementById('vlAddSizeRow').onclick = () => addSizeRow('').querySelector('input')?.focus();
     document.getElementById('vlAddColorRow').onclick = () => addColorRow('', '#7c3aed', '').querySelector('.c-name')?.focus();
