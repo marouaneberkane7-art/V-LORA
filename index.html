@@ -1189,6 +1189,30 @@
   setInterval(addDotToOrders, 700);
 })();
 </script>
+<script>
+(() => {
+  const LOGO = 'https://szzssvhvletpoodgpngt.supabase.co/storage/v1/object/public/produits/1798460267002-68969.png';
+  const fixUI = () => {
+    document.querySelectorAll('img').forEach(img => {
+      if (img.complete && img.naturalWidth === 0 && !img.dataset.vlFixed) {
+        img.dataset.vlFixed = '1';
+        img.src = LOGO;
+        img.style.objectFit = 'contain';
+        img.style.padding = '14px';
+        img.style.background = '#0f1117';
+      }
+    });
+    document.querySelectorAll('#cColorRow .pill > span:first-child').forEach(dot => {
+      dot.style.width = '22px';
+      dot.style.height = '22px';
+      dot.style.borderRadius = '999px';
+      dot.style.border = '2px solid rgba(255,255,255,.75)';
+      dot.style.flexShrink = '0';
+    });
+  };
+  setInterval(fixUI, 400);
+})();
+</script>
 
 
 
