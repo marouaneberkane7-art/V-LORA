@@ -857,6 +857,132 @@
           <td><button class="mini" style="background:#dc2626" onclick="delOrder('${o.id}')">حذف</button></td></tr>`;
       }).join('') || '<tr><td colspan="8">لا توجد طلبيات.</td></tr>';
     };
+const REELS_KEY = 'bf_reels_v1';
+const loadReels = () => {
+  try { return JSON.parse(localStorage.getItem(REELS_KEY) || '[]'); }
+  catch { return []; }
+};
+const saveReels = list => localStorage.setItem(REELS_KEY, JSON.stringify(list));
+
+window.toggleReelsView = show => {
+  const sec = document.getElementById('reelsSection');
+  if (!sec) return;
+  sec.classList.toggle('hidden', !show);
+  document.body.style.overflow = show ? 'hidden' : '';
+  if (show) renderReelsFeed();
+  else sec.querySelectorAll('video').forEach(v => v.pause());
+};
+
+window.renderReelsFeed = () => {
+  const list = loadReels();
+  const el = document.getElementById('reelsFeed');
+  if (!el) return;
+  if (!list.length) {
+    el.innerHTML = `
+      <div style="min-height:70dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
+        <p class="muted" style="font-size:15px">لا توجد فيديوهات بعد.</p>
+        <button type="button" class="hdr-btn" style="background:var(--gold);color:#090b10;border:0;padding:10px 18px" onclick="toggleReelsView(false)">العودة إلى المتجر</button>
+      </div>`;
+    return;
+  }
+  el.innerHTML = list.map((r, i) => {
+    const likes = Number(r.likes || 0);
+    const liked = !!r.liked;
+    const comments = Array.isArray(r.comments) ? r.comments : [];
+    const matchProd = (window.prodsCache || []).find(p =>
+      (r.prodId && String(p.id) === String(r.prodId)) ||
+      (r.title && String(p.nom || '').trim() && String(p.nom).toLowerCase().includes(String(r.title).trim().toLowerCase()))
+    ) || (window.prodsCache && window.prodsCache[0]);
+    const safeTitle = String(r.title || 'فيديو').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    const buyBtn = matchProd
+      ? `<button type="button" class="reel-buy" onclick="openCustomerOrder('${matchProd.id}')">شراء الآن — ${String(matchProd.nom || safeTitle)}</button>`
+      : `<button type="button" class="reel-buy" onclick="toggleReelsView(false)">تصفح المتجر للشراء</button>`;
+    return `
+      <article class="reel-card">
+        <video class="reel-vid" src="${r.url}" controls playsinline preload="metadata" onclick="this.paused?this.play():this.pause()"></video>
+        <div class="reel-side">
+          <button type="button" class="reel-act ${liked ? 'liked' : ''}" onclick="toggleReelLike(${i})" title="إعجاب">♥<span>${likes}</span></button>
+          <button type="button" class="reel-act" onclick="toggleReelComments(${i})" title="تعليق">💬<span>${comments.length}</span></button>
+        </div>
+        <div class="reel-overlay">
+          <div>
+            <b>${safeTitle}</b>
+            <div class="muted">BOUTIQUE FIFI</div>
+          </div>
+          ${buyBtn}
+        </div>
+        <div class="reel-comments hidden" id="reelComments_${i}">
+          <div style="display:flex;flex-direction:column;gap:5px;max-height:140px;overflow:auto">
+            ${comments.map(c => `<div class="reel-c-item">${String(c).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}</div>`).join('') || '<div class="muted">لا توجد تعليقات بعد.</div>'}
+          </div>
+          <div style="display:flex;gap:6px">
+            <input id="reelCInput_${i}" placeholder="اكتب تعليقاً..." style="padding:8px 10px;font-size:13px" />
+            <button type="button" class="mini" style="background:var(--accent);flex:0 0 auto" onclick="addReelComment(${i})">إرسال</button>
+          </div>
+          <button type="button" class="mini" style="background:#dc2626" onclick="deleteReel(${i})">حذف الفيديو</button>
+        </div>
+      </article>`;
+  }).join('');
+};
+
+window.toggleReelLike = i => {
+  const list = loadReels();
+  if (!list[i]) return;
+  list[i].liked = !list[i].liked;
+  list[i].likes = Math.max(0, Number(list[i].likes || 0) + (list[i].liked ? 1 : -1));
+  saveReels(list);
+  renderReelsFeed();
+};
+
+window.toggleReelComments = i => {
+  const box = document.getElementById('reelComments_' + i);
+  if (box) box.classList.toggle('hidden');
+};
+
+window.addReelComment = i => {
+  const inp = document.getElementById('reelCInput_' + i);
+  const txt = (inp?.value || '').trim();
+  if (!txt) return;
+  const list = loadReels();
+  if (!list[i]) return;
+  list[i].comments = Array.isArray(list[i].comments) ? list[i].comments : [];
+  list[i].comments.push(txt);
+  saveReels(list);
+  renderReelsFeed();
+  document.getElementById('reelComments_' + i)?.classList.remove('hidden');
+};
+
+window.deleteReel = i => {
+  const list = loadReels();
+  list.splice(i, 1);
+  saveReels(list);
+  renderReelsFeed();
+};
+
+window.publishReel = async () => {
+  const msg = document.getElementById('reelMsg');
+  const title = document.getElementById('vTitle').value.trim();
+  let url = document.getElementById('vUrl').value.trim();
+  const file = document.getElementById('vFile').files?.[0];
+  if (!file && !url) { msg.textContent = 'اختر ملف فيديو أو أدخل رابطاً.'; return; }
+  msg.textContent = 'جاري نشر الفيديو...';
+  if (file) {
+    const path = `reels/${Date.now()}-${file.name.replace(/\s+/g,'_')}`;
+    const { error } = await sb.storage.from('produits').upload(path, file, { contentType: file.type || 'video/mp4', upsert: false });
+    if (error) {
+      msg.textContent = 'فشل رفع الفيديو إلى التخزين: ' + error.message;
+      return;
+    }
+    url = sb.storage.from('produits').getPublicUrl(path).data.publicUrl;
+  }
+  const list = loadReels();
+  list.unshift({ title: title || 'فيديو جديد', url, created: Date.now() });
+  saveReels(list);
+  document.getElementById('vTitle').value = '';
+  document.getElementById('vUrl').value = '';
+  document.getElementById('vFile').value = '';
+  msg.textContent = 'تم نشر الفيديو في تبويب الفيديوهات!';
+};
 
     const { data: sess } = await sb.auth.getSession();
     if (sess?.session) showApp(); else openShop();
