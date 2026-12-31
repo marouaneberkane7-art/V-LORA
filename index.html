@@ -351,3 +351,8 @@
   </script>
 </body>
 </html>
+const nomVal = document.getElementById('pNom').value.trim();
+if (!nomVal) {
+  document.getElementById('addMsg').textContent = 'يرجى إدخال اسم المنتج أولاً.';
+  return;
+}
