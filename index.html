@@ -82,6 +82,19 @@
     .upload-thumb img{width:100%;height:100%;object-fit:cover}
     .upload-thumb button{position:absolute;top:2px;left:2px;width:18px;height:18px;border:0;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;line-height:1;cursor:pointer}
     .upload-add-more{width:100%;margin-top:10px;padding:11px 14px;border-radius:12px;border:1px dashed var(--gold);background:transparent;color:var(--gold);font-weight:800;cursor:pointer}
+    #reelsSection.reels-full{position:fixed;inset:0;z-index:60;background:#000;overflow-y:auto;scroll-snap-type:y mandatory}
+    .reels-topbar{position:sticky;top:0;z-index:70;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:linear-gradient(to bottom,rgba(0,0,0,.75),transparent)}
+    .reels-feed{max-width:100%;margin:0;display:flex;flex-direction:column;gap:0}
+    .reel-card{position:relative;background:#000;width:100%;height:100dvh;min-height:100dvh;scroll-snap-align:start;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;border:0;border-radius:0}
+    .reel-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+    .reel-side{position:relative;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:12px;padding:0 14px 12px}
+    .reel-act{width:48px;height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(15,23,42,.72);color:#fff;font-size:18px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px}
+    .reel-act span{font-size:10px;line-height:1}
+    .reel-act.liked{background:rgba(220,38,38,.9);border-color:#fca5a5}
+    .reel-overlay{position:relative;z-index:2;background:linear-gradient(to top,rgba(0,0,0,.92),rgba(0,0,0,.38) 65%,transparent);padding:14px 14px 20px;display:flex;flex-direction:column;gap:8px}
+    .reel-buy{width:100%;padding:12px 14px;border-radius:12px;border:0;background:linear-gradient(135deg,var(--gold),#ca8a04);color:#090b10;font-weight:900;cursor:pointer;font-size:14px}
+    .reel-comments{position:relative;z-index:2;background:rgba(18,21,31,.96);border-top:1px solid var(--border);padding:10px 12px;display:flex;flex-direction:column;gap:8px;max-height:42vh;overflow:auto}
+    .reel-c-item{font-size:12px;background:var(--card);padding:6px 10px;border-radius:10px}
   </style>
 </head>
 <body>
@@ -104,6 +117,7 @@
         <button class="hdr-btn" onclick="filterShop('all')">الكل</button>
         <button class="hdr-btn" onclick="filterShop('vetement')">ملابس</button>
         <button class="hdr-btn" onclick="filterShop('parfum')">عطور</button>
+        <button class="hdr-btn" id="btnReelsTab" onclick="toggleReelsView(true)">فيديوهات</button>
         <button class="hdr-btn" onclick="openAdminGate()">الإدارة</button>
         <a class="hdr-btn" style="background:var(--gold);color:#090b10;border:0;text-decoration:none" href="https://github.com/marouaneberkane7-art/V-LORA/releases/download/V1.0.2/app-release.apk">تحميل التطبيق</a>
       </div>
@@ -119,6 +133,14 @@
         <button class="hdr-btn" onclick="document.getElementById('shopSearch').value='';renderShopGrid()">مسح</button>
       </div>
       <div id="shopGrid" class="prod-grid"></div>
+      <div id="reelsSection" class="reels-full hidden">
+        <div class="reels-topbar">
+          <button type="button" class="hdr-btn" onclick="toggleReelsView(false)">← رجوع للمتجر</button>
+          <span class="hdr-title">فيديوهات</span>
+          <span style="width:72px"></span>
+        </div>
+        <div id="reelsFeed" class="reels-feed"></div>
+      </div>
     </main>
     <a class="wa-fab" id="waFab" href="https://wa.me/213666521318" target="_blank" rel="noopener">تواصل معنا</a>
   </div>
@@ -204,6 +226,16 @@
             <button type="button" class="hdr-btn" id="vlAddPerfRow" style="background:#16a34a;color:#fff;border:0">+ إضافة</button>
           </div>
           <div id="perfumeRows" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+        <div style="margin-top:12px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px">
+          <div style="font-weight:800;color:var(--gold);margin-bottom:8px">نشر فيديو في تبويب الفيديوهات (مثل تيك توك)</div>
+          <div class="grid-in">
+            <input id="vTitle" placeholder="عنوان الفيديو أو اسم المنتج" />
+            <input id="vUrl" placeholder="رابط الفيديو (MP4 / WEBM)" dir="ltr" />
+            <input id="vFile" type="file" accept="video/mp4,video/webm,video/*" />
+          </div>
+          <button type="button" class="btn" style="background:linear-gradient(135deg,var(--accent2),#047857)" onclick="publishReel()">نشر الفيديو</button>
+          <div id="reelMsg" class="muted" style="color:var(--gold);margin-top:6px"></div>
         </div>
         <button class="btn" onclick="addProduct()">نشر المنتج</button>
         <div id="addMsg" class="muted" style="color:var(--gold);margin-top:8px"></div>
@@ -535,6 +567,133 @@
 
     window.filterShop = t => { shopFilter = t; renderShopGrid(); };
 
+    const REELS_KEY = 'bf_reels_v1';
+    const loadReels = () => {
+      try { return JSON.parse(localStorage.getItem(REELS_KEY) || '[]'); }
+      catch { return []; }
+    };
+    const saveReels = list => localStorage.setItem(REELS_KEY, JSON.stringify(list));
+
+    window.toggleReelsView = show => {
+      const sec = document.getElementById('reelsSection');
+      if (!sec) return;
+      sec.classList.toggle('hidden', !show);
+      document.body.style.overflow = show ? 'hidden' : '';
+      if (show) renderReelsFeed();
+      else sec.querySelectorAll('video').forEach(v => v.pause());
+    };
+
+    window.renderReelsFeed = () => {
+      const list = loadReels();
+      const el = document.getElementById('reelsFeed');
+      if (!el) return;
+      if (!list.length) {
+        el.innerHTML = `
+          <div style="min-height:70dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
+            <p class="muted" style="font-size:15px">لا توجد فيديوهات بعد.</p>
+            <button type="button" class="hdr-btn" style="background:var(--gold);color:#090b10;border:0;padding:10px 18px" onclick="toggleReelsView(false)">العودة إلى المتجر</button>
+          </div>`;
+        return;
+      }
+      el.innerHTML = list.map((r, i) => {
+        const likes = Number(r.likes || 0);
+        const liked = !!r.liked;
+        const comments = Array.isArray(r.comments) ? r.comments : [];
+        const matchProd = (window.prodsCache || []).find(p =>
+          (r.prodId && String(p.id) === String(r.prodId)) ||
+          (r.title && String(p.nom || '').trim() && String(p.nom).toLowerCase().includes(String(r.title).trim().toLowerCase()))
+        ) || (window.prodsCache && window.prodsCache[0]);
+        const safeTitle = escHtml(r.title || 'فيديو');
+        const buyBtn = matchProd
+          ? `<button type="button" class="reel-buy" onclick="openCustomerOrder('${matchProd.id}')">شراء الآن — ${escHtml(matchProd.nom || safeTitle)}</button>`
+          : `<button type="button" class="reel-buy" onclick="toggleReelsView(false)">تصفح المتجر للشراء</button>`;
+        return `
+          <article class="reel-card">
+            <video class="reel-vid" src="${escHtml(r.url)}" controls playsinline preload="metadata" onclick="this.paused?this.play():this.pause()"></video>
+            <div class="reel-side">
+              <button type="button" class="reel-act ${liked ? 'liked' : ''}" onclick="toggleReelLike(${i})" title="إعجاب">♥<span>${likes}</span></button>
+              <button type="button" class="reel-act" onclick="toggleReelComments(${i})" title="تعليق">💬<span>${comments.length}</span></button>
+            </div>
+            <div class="reel-overlay">
+              <div>
+                <b>${safeTitle}</b>
+                <div class="muted">BOUTIQUE FIFI</div>
+              </div>
+              ${buyBtn}
+            </div>
+            <div class="reel-comments hidden" id="reelComments_${i}">
+              <div style="display:flex;flex-direction:column;gap:5px;max-height:140px;overflow:auto">
+                ${comments.map(c => `<div class="reel-c-item">${escHtml(c)}</div>`).join('') || '<div class="muted">لا توجد تعليقات بعد.</div>'}
+              </div>
+              <div style="display:flex;gap:6px">
+                <input id="reelCInput_${i}" placeholder="اكتب تعليقاً..." style="padding:8px 10px;font-size:13px" />
+                <button type="button" class="mini" style="background:var(--accent);flex:0 0 auto" onclick="addReelComment(${i})">إرسال</button>
+              </div>
+              <button type="button" class="mini" style="background:#dc2626" onclick="deleteReel(${i})">حذف الفيديو</button>
+            </div>
+          </article>`;
+      }).join('');
+    };
+
+    window.toggleReelLike = i => {
+      const list = loadReels();
+      if (!list[i]) return;
+      list[i].liked = !list[i].liked;
+      list[i].likes = Math.max(0, Number(list[i].likes || 0) + (list[i].liked ? 1 : -1));
+      saveReels(list);
+      renderReelsFeed();
+    };
+
+    window.toggleReelComments = i => {
+      const box = document.getElementById('reelComments_' + i);
+      if (box) box.classList.toggle('hidden');
+    };
+
+    window.addReelComment = i => {
+      const inp = document.getElementById('reelCInput_' + i);
+      const txt = (inp?.value || '').trim();
+      if (!txt) return;
+      const list = loadReels();
+      if (!list[i]) return;
+      list[i].comments = Array.isArray(list[i].comments) ? list[i].comments : [];
+      list[i].comments.push(txt);
+      saveReels(list);
+      renderReelsFeed();
+      document.getElementById('reelComments_' + i)?.classList.remove('hidden');
+    };
+
+    window.deleteReel = i => {
+      const list = loadReels();
+      list.splice(i, 1);
+      saveReels(list);
+      renderReelsFeed();
+    };
+
+    window.publishReel = async () => {
+      const msg = document.getElementById('reelMsg');
+      const title = document.getElementById('vTitle').value.trim();
+      let url = document.getElementById('vUrl').value.trim();
+      const file = document.getElementById('vFile').files?.[0];
+      if (!file && !url) { msg.textContent = 'اختر ملف فيديو أو أدخل رابطاً.'; return; }
+      msg.textContent = 'جاري نشر الفيديو...';
+      if (file) {
+        const path = `reels/${Date.now()}-${file.name.replace(/\s+/g,'_')}`;
+        const { error } = await sb.storage.from('produits').upload(path, file, { contentType: file.type || 'video/mp4', upsert: false });
+        if (error) {
+          msg.textContent = 'فشل رفع الفيديو إلى التخزين: ' + error.message;
+          return;
+        }
+        url = sb.storage.from('produits').getPublicUrl(path).data.publicUrl;
+      }
+      const list = loadReels();
+      list.unshift({ title: title || 'فيديو جديد', url, created: Date.now() });
+      saveReels(list);
+      document.getElementById('vTitle').value = '';
+      document.getElementById('vUrl').value = '';
+      document.getElementById('vFile').value = '';
+      msg.textContent = 'تم نشر الفيديو في تبويب الفيديوهات!';
+    };
+
     async function loadShopProducts() {
       const [{ data: prods }, { data: wils }] = await Promise.all([
         sb.from('produits').select('*').eq('publie', true).order('cree', { ascending: false }),
@@ -628,393 +787,4 @@
       let mode = 'domicile', qty = 1;
 
       const box = document.getElementById('editBox');
-      box.innerHTML = `
-        <h3 id="cTitle" style="margin:0 0 6px">${p.nom} — ${fmt(unitPrice)}</h3>
-        ${p.description ? `<div class="muted" style="margin-bottom:8px">${p.description}</div>` : ''}
-        <img id="cMainImg" src="${photos[0]}" style="width:100%;height:220px;object-fit:cover;border-radius:12px" />
-        <div class="thumbs">${photos.map(u => `<img src="${u}" onclick="document.getElementById('cMainImg').src='${u}'">`).join('')}</div>
-        ${perfOpts
-          ? `<div class="muted" style="margin-top:8px">الحجم والسعر</div><div class="pill-row" id="cPerfRow">${perfOpts.map((o,i)=>`<button type="button" class="pill ${i===0?'active':''}" data-price="${o.price}" data-label="${o.label}">${o.label} — ${fmt(o.price)}</button>`).join('')}</div>`
-          : (sizes.length ? `<div class="muted" style="margin-top:8px">المقاس</div><div class="pill-row">${sizes.map((s,i)=>`<button type="button" class="pill ${i===0?'active':''}" data-size="${s}">${s}</button>`).join('')}</div>` : '')}
-        ${colorOpts.length ? `<div class="muted" style="margin-top:8px">اللون</div><div class="pill-row" id="cColorRow">${colorOpts.map((e,i)=>`
-          <button type="button" class="pill ${i===0?'active':''}" data-color="${e.name}" data-img="${e.img}" style="display:inline-flex;align-items:center;gap:7px">
-            <span style="width:20px;height:20px;border-radius:999px;background:${e.hex};border:1.5px solid rgba(255,255,255,.65);display:inline-block"></span>
-            <span>${e.name}</span>
-          </button>`).join('')}</div>` : ''}
-        ${qualOpts.length
-          ? `<div class="muted" style="margin-top:8px">نوع الجودة والسعر</div><div class="pill-row" id="cQualRow">${qualOpts.map((q,i)=>`<button type="button" class="pill ${i===0?'active':''}" data-qprice="${q.price}" data-qlabel="${q.label}">${q.label} — ${fmt(q.price)}</button>`).join('')}</div>`
-          : ''}
-        <input id="cNom" placeholder="الاسم واللقب" style="margin-top:10px" />
-        <input id="cTel" placeholder="رقم الهاتف" style="margin-top:8px" />
-        <div class="grid-in">
-          <select id="cWilaya">${(wilayasCache.length?wilayasCache:[{wilaya:'Tipaza',domicile:600,bureau:400}]).map(w=>`<option value="${w.wilaya}">${w.wilaya}</option>`).join('')}</select>
-          <input id="cAddr" placeholder="البلدية / العنوان" />
-        </div>
-        <div class="grid-in">
-          <button type="button" class="pill active" id="cDom">🏠 منزل</button>
-          <button type="button" class="pill" id="cBur">🏢 مكتب</button>
-        </div>
-        <div class="qty-box">
-          <span style="font-size:13px;font-weight:700">الكمية</span>
-          <div style="display:flex;align-items:center;gap:10px">
-            <button type="button" class="qty-btn" id="cQtyMinus">-</button>
-            <span id="cQtyVal" style="min-width:24px;text-align:center;font-weight:800">1</span>
-            <button type="button" class="qty-btn" id="cQtyPlus">+</button>
-          </div>
-        </div>
-        <div id="cShipInfo" class="muted"></div>
-        <div id="cTotal" class="price" style="margin-top:4px"></div>
-        <button class="btn" id="cSubmit">تأكيد الطلب</button>
-        <button class="btn" style="background:#334155" onclick="closeEdit()">إغلاق</button>
-        <div class="trust-grid">
-          <div class="trust-card"><b>توصيل سريع</b><span>24–48 ساعة</span></div>
-          <div class="trust-card"><b>ضمان 100%</b><span>جودة مضمونة</span></div>
-          <div class="trust-card"><b>صدق ومصداقية</b><span>معاملة واضحة</span></div>
-          <div class="trust-card"><b>الدفع عند الاستلام</b><span>راحة وأمان</span></div>
-        </div>
-      `;
-
-      const recalc = () => {
-        const w = wilayasCache.find(x => x.wilaya === document.getElementById('cWilaya').value) || { domicile:600, bureau:400 };
-        const baseShip = mode === 'bureau' ? Number(w.bureau || 400) : Number(w.domicile || 600);
-        const subtotal = (unitPrice + qualPrice) * qty;
-        const ship = subtotal >= FREE_SHIP ? 0 : baseShip;
-        document.getElementById('cTitle').textContent = `${p.nom} — ${fmt(unitPrice + qualPrice)}`;
-        document.getElementById('cQtyVal').textContent = String(qty);
-        document.getElementById('cShipInfo').textContent = ship === 0 ? 'التوصيل: مجاني (0 دج)' : `التوصيل: ${fmt(ship)}`;
-        document.getElementById('cTotal').textContent = `المجموع: ${fmt(subtotal + ship)}`;
-      };
-
-      box.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { box.querySelectorAll('[data-size]').forEach(x=>x.classList.remove('active')); b.classList.add('active'); selSize = b.dataset.size; });
-      box.querySelectorAll('#cPerfRow [data-price]').forEach(b => b.onclick = () => { box.querySelectorAll('#cPerfRow [data-price]').forEach(x=>x.classList.remove('active')); b.classList.add('active'); unitPrice = Number(b.dataset.price); selSize = b.dataset.label; recalc(); });
-      box.querySelectorAll('#cColorRow [data-color]').forEach(b => b.onclick = () => {
-        box.querySelectorAll('#cColorRow [data-color]').forEach(x=>x.classList.remove('active'));
-        b.classList.add('active');
-        selColor = b.dataset.color;
-        const sw = b.querySelector('span[style*="border-radius:999px"]');
-        selColorHex = (sw && sw.style.background) || guessHex(selColor);
-        const img = box.querySelector('#cMainImg');
-        if (b.dataset.img && img) img.src = b.dataset.img;
-      });
-      box.querySelectorAll('#cQualRow [data-qprice]').forEach(b => b.onclick = () => { box.querySelectorAll('#cQualRow [data-qprice]').forEach(x=>x.classList.remove('active')); b.classList.add('active'); qualPrice = Number(b.dataset.qprice); selQual = b.dataset.qlabel; recalc(); });
-      document.getElementById('cDom').onclick = () => { mode='domicile'; cDom.classList.add('active'); cBur.classList.remove('active'); recalc(); };
-      document.getElementById('cBur').onclick = () => { mode='bureau'; cBur.classList.add('active'); cDom.classList.remove('active'); recalc(); };
-      document.getElementById('cWilaya').onchange = recalc;
-      document.getElementById('cQtyMinus').onclick = () => { qty = Math.max(1, qty - 1); recalc(); };
-      document.getElementById('cQtyPlus').onclick = () => { qty += 1; recalc(); };
-      recalc();
-
-      document.getElementById('cSubmit').onclick = async () => {
-        const nom = document.getElementById('cNom').value.trim(), tel = document.getElementById('cTel').value.trim();
-        const wilaya = document.getElementById('cWilaya').value;
-        const rawAddr = document.getElementById('cAddr').value.trim();
-        if (!nom || !tel) return alert('أدخل الاسم واللقب ورقم الهاتف');
-        const addr = selQual ? `${rawAddr} (${selQual})` : rawAddr;
-        const { error } = await sb.rpc('commander', {
-          p_nom:nom, p_tel:tel, p_wilaya:wilaya, p_commune:rawAddr, p_adresse:addr, p_mode:mode,
-          p_lignes:[{ id:p.id, nom:p.nom, taille:selSize, couleur:selColor, couleur_hex:selColorHex, photo:photos[0]||'', q:qty, prix:unitPrice + qualPrice }]
-        });
-        if (error) return alert(error.message);
-        alert('تم تسجيل طلبك بنجاح!'); closeEdit();
-      };
-      document.getElementById('editModal').classList.add('open');
-    };
-
-    window.uploadFiles = async files => {
-      const msg = document.getElementById('addMsg'); msg.textContent = 'جاري رفع الصور...'; const urls = [];
-      for (const f of files) {
-        const path = `${Date.now()}-${f.name.replace(/\s+/g,'_')}`;
-        const { error } = await sb.storage.from('produits').upload(path, f);
-        if (error) { msg.textContent = error.message; return; }
-        urls.push(sb.storage.from('produits').getPublicUrl(path).data.publicUrl);
-      }
-      const cur = document.getElementById('pPhotos').value.trim();
-      document.getElementById('pPhotos').value = [cur, ...urls].filter(Boolean).join(', ');
-      msg.textContent = 'تم رفع الصور!';
-    };
-
-    window.addProduct = async () => {
-      const type = document.getElementById('pType').value;
-      const perf = type === 'parfum'
-        ? Array.from(document.querySelectorAll('#perfumeRows > div')).map(r => {
-            const vol = (r.querySelector('.p-vol')?.value || '').trim();
-            const pr = Number(r.querySelector('.p-vol-price')?.value || 0);
-            return vol && pr > 0 ? `${vol}:${pr}` : '';
-          }).filter(Boolean)
-        : [];
-      const sizeList = Array.from(document.querySelectorAll('#vlSizeRows .v-item')).map(i => i.value.trim()).filter(Boolean).join(',');
-      const taille = perf.length ? `PERF_OPT:${perf.join(',')}` : sizeList;
-      const prix = perf.length ? Number(perf[0].split(':')[1]) : Number(document.getElementById('pPrix').value || 0);
-      const photos = document.getElementById('pPhotos').value.split(',').map(s=>s.trim()).filter(Boolean);
-      const code = document.getElementById('pCode').value.trim();
-      const baseDesc = document.getElementById('pDescShort').value.trim();
-      const description = code ? (baseDesc ? `${baseDesc} — Code: ${code}` : `Code: ${code}`) : baseDesc;
-
-      const colorItems = Array.from(document.querySelectorAll('#vlColorRows > div')).map(r => {
-        const n = (r.querySelector('.c-name')?.value || '').trim();
-        const hex = (r.querySelector('.c-hex')?.value || '#7c3aed').trim();
-        const img = (r.dataset.imgUrl || '').trim();
-        return n ? `${n}~${hex}~${encodeURIComponent(img)}` : '';
-      }).filter(Boolean).join(',');
-
-      const quals = Array.from(document.querySelectorAll('#vlQualRows > div')).map(r => {
-        const n = r.querySelector('.q-name')?.value.trim();
-        const pr = Number(r.querySelector('.q-price')?.value || 0);
-        return n && pr > 0 ? `${n}:${pr}` : '';
-      }).filter(Boolean).join(',');
-
-      const couleur = (colorItems ? `CLR_OPT:${colorItems}` : '') + (quals ? `|QUAL:${quals}` : '');
-
-      const oldPrixVal = Number(document.getElementById('pOldPrix').value || 0);
-      const descWithOld = oldPrixVal > prix ? `${description}|OLD:${oldPrixVal}` : description;
-      const { error } = await sb.from('produits').insert({
-        type_produit:type, nom:document.getElementById('pNom').value.trim(), marque:document.getElementById('pMarque').value.trim(),
-        prix, description:descWithOld, categorie:document.getElementById('pCat').value,
-        stock:Number(document.getElementById('pStock').value||0), taille, couleur, photos, publie:true
-      });
-      document.getElementById('addMsg').textContent = error ? error.message : 'تم نشر المنتج!';
-      if (!error) {
-        ['pNom','pMarque','pCode','pPrix','pOldPrix','pStock','pPhotos','pDescShort'].forEach(id => document.getElementById(id).value = '');
-        document.getElementById('perfumeRows').innerHTML = '';
-        resetVariantPanels();
-        stagedFiles.forEach(item => URL.revokeObjectURL(item.url));
-        stagedFiles = [];
-        renderUploader();
-        refreshAll();
-      }
-    };
-
-    window.closeEdit = () => document.getElementById('editModal').classList.remove('open');
-    window.openEdit = id => {
-      const p = prodsCache.find(x => String(x.id) === String(id)); if (!p) return;
-      const rawD = String(p.description || '');
-      const mO = rawD.match(/\|OLD:(\d+(?:\.\d+)?)/);
-      const oldP = mO ? mO[1] : '';
-      const cleanD = rawD.replace(/\|OLD:\d+(?:\.\d+)?/g, '');
-      document.getElementById('editBox').innerHTML = `
-        <h3 style="margin:0 0 10px">تعديل المنتج</h3>
-        <input id="eNom" value="${(p.nom||'').replace(/"/g,'&quot;')}" style="margin-bottom:8px" />
-        <div class="grid-in"><input id="ePrix" type="number" value="${p.prix??0}" /><input id="eOldPrix" type="number" value="${oldP}" placeholder="السعر القديم (اختياري)" /><input id="eStock" type="number" value="${p.stock??0}" /></div>
-        <input id="eDesc" value="${cleanD.replace(/"/g,'&quot;')}" placeholder="وصف صغير" style="margin-top:8px" />
-        <button class="btn" onclick="saveEdit('${p.id}')">حفظ</button>
-        <button class="btn" style="background:#334155" onclick="closeEdit()">إلغاء</button>
-      `;
-      document.getElementById('editModal').classList.add('open');
-    };
-    window.saveEdit = async id => {
-      const newP = Number(document.getElementById('ePrix').value||0);
-      const oldP = Number(document.getElementById('eOldPrix')?.value||0);
-      const baseD = document.getElementById('eDesc').value.trim().replace(/\|OLD:\d+(?:\.\d+)?/g, '');
-      const desc = oldP > newP ? `${baseD}|OLD:${oldP}` : baseD;
-      const { error } = await sb.from('produits').update({
-        nom:document.getElementById('eNom').value.trim(), prix:newP,
-        stock:Number(document.getElementById('eStock').value||0), description:desc
-      }).eq('id', id);
-      if (error) return alert(error.message); closeEdit(); refreshAll();
-    };
-    window.delProd = async id => { if (!confirm('حذف المنتج؟')) return; const { error } = await sb.from('produits').delete().eq('id', id); if (error) return alert(error.message); refreshAll(); };
-    window.delOrder = async id => { if (!confirm('حذف الطلبية؟')) return; const { error } = await sb.from('commandes').delete().eq('id', id); if (error) return alert(error.message); refreshAll(); };
-    window.setStatus = async (id, statut) => { const { error } = await sb.rpc('changer_statut', { p_id:id, p_statut:statut }); if (error) await sb.from('commandes').update({ statut }).eq('id', id); refreshAll(); };
-
-    window.refreshAll = async () => {
-      const [{ data: prods }, { data: orders }, { data: wils }] = await Promise.all([
-        sb.from('produits').select('*').order('cree', { ascending:false }),
-        sb.from('commandes').select('*').order('cree', { ascending:false }),
-        sb.from('livraison').select('*').order('wilaya')
-      ]);
-      prodsCache = prods || []; wilayasCache = wils || [];
-      window.prodsCache = prodsCache;
-      window.wilayasCache = wilayasCache;
-      const listO = orders || [];
-      const cnt = st => listO.filter(o => o.statut === st).length;
-      const sales = listO.filter(o => o.statut !== 'annulee').reduce((a,b) => a + Number(b.total||0), 0);
-      const card = (t,v) => `<div class="stat"><span class="muted">${t}</span><b>${v}</b></div>`;
-      document.getElementById('countersGrid').innerHTML =
-        card('المنتجات', prodsCache.length) + card('الطلبيات', listO.length) + card('قيد الانتظار', cnt('attente')) +
-        card('المؤكدة', cnt('confirmee')) + card('تم التسليم', cnt('livree')) + card('الملغاة', cnt('annulee')) + card('المبيعات', fmt(sales));
-      document.getElementById('prodsGrid').innerHTML = prodsCache.map(p => `<article class="p-card">
-        <img class="p-img" src="${(p.photos&&p.photos[0])||'https://placehold.co/600x400/171b28/eab308?text=BOUTIQUE+FIFI'}" />
-        <div class="p-body"><b>${p.nom||''}</b><div class="muted">${p.description||p.type_produit||''}</div><div class="price">${fmt(p.prix)}</div>
-          <div class="actions"><button class="mini" style="background:#2563eb" onclick="openEdit('${p.id}')">تعديل</button><button class="mini" style="background:#dc2626" onclick="delProd('${p.id}')">حذف</button></div>
-        </div></article>`).join('') || '<p class="muted">لا توجد منتجات.</p>';
-      document.getElementById('ordersTbody').innerHTML = listO.map(o => {
-        const parts = String(o.nom||'').trim().split(/\s+/).filter(Boolean);
-        const lines = Array.isArray(o.lignes) ? o.lignes : [];
-        const kind = lines.map(x => {
-          const prod = prodsCache.find(p => String(p.id) === String(x.id));
-          const cOpts = prod ? parseColorOpts(prod.couleur || '') : [];
-          const matched = cOpts.find(c => c.name === x.couleur);
-          const photo = x.photo || matched?.img || (prod?.photos && prod.photos[0]) || '';
-          const thumb = photo ? `<img src="${escHtml(photo)}" alt="" style="width:42px;height:42px;object-fit:cover;border-radius:8px;border:1px solid var(--border);flex-shrink:0" />` : '';
-          const hex = x.couleur_hex || matched?.hex || (x.couleur ? guessHex(x.couleur) : '');
-          const dot = x.couleur ? `<span style="display:inline-block;width:12px;height:12px;border-radius:999px;background:${escHtml(hex)};border:1px solid rgba(255,255,255,.55);vertical-align:middle;margin-left:4px"></span>` : '';
-          const meta = [x.taille ? `مقاس: ${x.taille}` : '', x.couleur ? `${dot}${x.couleur}` : ''].filter(Boolean).join(' | ');
-          return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">${thumb}<div><b>${escHtml(x.nom||'')}</b> (${x.q||x.quantite||1})${meta ? `<div class="muted">${meta}</div>` : ''}</div></div>`;
-        }).join('') || '-';
-        const place = [o.wilaya||'', o.commune||o.adresse||'', o.mode||''].filter(Boolean).join(' / ');
-        return `<tr><td>${escHtml(parts[0]||'زبون')}</td><td>${escHtml(parts.slice(1).join(' ')||'-')}</td><td dir="ltr">${escHtml(o.tel||'-')}</td><td style="white-space:normal;min-width:160px">${escHtml(place)}</td><td style="white-space:normal;min-width:190px">${kind}</td><td>${fmt(o.total)}</td>
-          <td><select onchange="setStatus('${o.id}',this.value)">${['attente','confirmee','preparation','expediee','livree','annulee'].map(s=>`<option value="${s}" ${o.statut===s?'selected':''}>${s}</option>`).join('')}</select></td>
-          <td><button class="mini" style="background:#dc2626" onclick="delOrder('${o.id}')">حذف</button></td></tr>`;
-      }).join('') || '<tr><td colspan="8">لا توجد طلبيات.</td></tr>';
-    };
-const REELS_KEY = 'bf_reels_v1';
-const loadReels = () => {
-  try { return JSON.parse(localStorage.getItem(REELS_KEY) || '[]'); }
-  catch { return []; }
-};
-const saveReels = list => localStorage.setItem(REELS_KEY, JSON.stringify(list));
-
-window.toggleReelsView = show => {
-  const sec = document.getElementById('reelsSection');
-  if (!sec) return;
-  sec.classList.toggle('hidden', !show);
-  document.body.style.overflow = show ? 'hidden' : '';
-  if (show) renderReelsFeed();
-  else sec.querySelectorAll('video').forEach(v => v.pause());
-};
-
-window.renderReelsFeed = () => {
-  const list = loadReels();
-  const el = document.getElementById('reelsFeed');
-  if (!el) return;
-  if (!list.length) {
-    el.innerHTML = `
-      <div style="min-height:70dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
-        <p class="muted" style="font-size:15px">لا توجد فيديوهات بعد.</p>
-        <button type="button" class="hdr-btn" style="background:var(--gold);color:#090b10;border:0;padding:10px 18px" onclick="toggleReelsView(false)">العودة إلى المتجر</button>
-      </div>`;
-    return;
-  }
-  el.innerHTML = list.map((r, i) => {
-    const likes = Number(r.likes || 0);
-    const liked = !!r.liked;
-    const comments = Array.isArray(r.comments) ? r.comments : [];
-    const matchProd = (window.prodsCache || []).find(p =>
-      (r.prodId && String(p.id) === String(r.prodId)) ||
-      (r.title && String(p.nom || '').trim() && String(p.nom).toLowerCase().includes(String(r.title).trim().toLowerCase()))
-    ) || (window.prodsCache && window.prodsCache[0]);
-    const safeTitle = String(r.title || 'فيديو').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    const buyBtn = matchProd
-      ? `<button type="button" class="reel-buy" onclick="openCustomerOrder('${matchProd.id}')">شراء الآن — ${String(matchProd.nom || safeTitle)}</button>`
-      : `<button type="button" class="reel-buy" onclick="toggleReelsView(false)">تصفح المتجر للشراء</button>`;
-    return `
-      <article class="reel-card">
-        <video class="reel-vid" src="${r.url}" controls playsinline preload="metadata" onclick="this.paused?this.play():this.pause()"></video>
-        <div class="reel-side">
-          <button type="button" class="reel-act ${liked ? 'liked' : ''}" onclick="toggleReelLike(${i})" title="إعجاب">♥<span>${likes}</span></button>
-          <button type="button" class="reel-act" onclick="toggleReelComments(${i})" title="تعليق">💬<span>${comments.length}</span></button>
-        </div>
-        <div class="reel-overlay">
-          <div>
-            <b>${safeTitle}</b>
-            <div class="muted">BOUTIQUE FIFI</div>
-          </div>
-          ${buyBtn}
-        </div>
-        <div class="reel-comments hidden" id="reelComments_${i}">
-          <div style="display:flex;flex-direction:column;gap:5px;max-height:140px;overflow:auto">
-            ${comments.map(c => `<div class="reel-c-item">${String(c).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}</div>`).join('') || '<div class="muted">لا توجد تعليقات بعد.</div>'}
-          </div>
-          <div style="display:flex;gap:6px">
-            <input id="reelCInput_${i}" placeholder="اكتب تعليقاً..." style="padding:8px 10px;font-size:13px" />
-            <button type="button" class="mini" style="background:var(--accent);flex:0 0 auto" onclick="addReelComment(${i})">إرسال</button>
-          </div>
-          <button type="button" class="mini" style="background:#dc2626" onclick="deleteReel(${i})">حذف الفيديو</button>
-        </div>
-      </article>`;
-  }).join('');
-};
-
-window.toggleReelLike = i => {
-  const list = loadReels();
-  if (!list[i]) return;
-  list[i].liked = !list[i].liked;
-  list[i].likes = Math.max(0, Number(list[i].likes || 0) + (list[i].liked ? 1 : -1));
-  saveReels(list);
-  renderReelsFeed();
-};
-
-window.toggleReelComments = i => {
-  const box = document.getElementById('reelComments_' + i);
-  if (box) box.classList.toggle('hidden');
-};
-
-window.addReelComment = i => {
-  const inp = document.getElementById('reelCInput_' + i);
-  const txt = (inp?.value || '').trim();
-  if (!txt) return;
-  const list = loadReels();
-  if (!list[i]) return;
-  list[i].comments = Array.isArray(list[i].comments) ? list[i].comments : [];
-  list[i].comments.push(txt);
-  saveReels(list);
-  renderReelsFeed();
-  document.getElementById('reelComments_' + i)?.classList.remove('hidden');
-};
-
-window.deleteReel = i => {
-  const list = loadReels();
-  list.splice(i, 1);
-  saveReels(list);
-  renderReelsFeed();
-};
-
-window.publishReel = async () => {
-  const msg = document.getElementById('reelMsg');
-  const title = document.getElementById('vTitle').value.trim();
-  let url = document.getElementById('vUrl').value.trim();
-  const file = document.getElementById('vFile').files?.[0];
-  if (!file && !url) { msg.textContent = 'اختر ملف فيديو أو أدخل رابطاً.'; return; }
-  msg.textContent = 'جاري نشر الفيديو...';
-  if (file) {
-    const path = `reels/${Date.now()}-${file.name.replace(/\s+/g,'_')}`;
-    const { error } = await sb.storage.from('produits').upload(path, file, { contentType: file.type || 'video/mp4', upsert: false });
-    if (error) {
-      msg.textContent = 'فشل رفع الفيديو إلى التخزين: ' + error.message;
-      return;
-    }
-    url = sb.storage.from('produits').getPublicUrl(path).data.publicUrl;
-  }
-  const list = loadReels();
-  list.unshift({ title: title || 'فيديو جديد', url, created: Date.now() });
-  saveReels(list);
-  document.getElementById('vTitle').value = '';
-  document.getElementById('vUrl').value = '';
-  document.getElementById('vFile').value = '';
-  msg.textContent = 'تم نشر الفيديو في تبويب الفيديوهات!';
-};
-
-    const { data: sess } = await sb.auth.getSession();
-    if (sess?.session) showApp(); else openShop();
-  </script>
-  <script>
-  (() => {
-    const CURRENT_VERSION = '1.0.2';
-    const VERSION_URL = './version.json';
-    const showUpdateModal = (latestVer, apkUrl) => {
-      if (document.getElementById('vlUpdateModal') || sessionStorage.getItem('vl_upd_dismissed_' + latestVer)) return;
-      const modal = document.createElement('div');
-      modal.id = 'vlUpdateModal';
-      modal.className = 'modal open';
-      modal.innerHTML = `
-        <div class="modal-box" style="text-align:center">
-          <div class="brand" style="font-size:20px;margin-bottom:6px">تحديث جديد متوفر</div>
-          <div class="muted" style="margin-bottom:14px">الإصدار ${latestVer} متاح الآن — حدّث التطبيق للحصول على أحدث المزايا.</div>
-          ${apkUrl ? `<a class="btn" style="display:block;text-decoration:none" href="${apkUrl}" target="_blank" rel="noopener">تحديث الآن</a>` : ''}
-          <button type="button" class="btn" style="background:#334155;margin-top:8px" id="vlLaterBtn">لاحقاً</button>
-        </div>`;
-      document.body.appendChild(modal);
-      modal.querySelector('#vlLaterBtn').onclick = () => { sessionStorage.setItem('vl_upd_dismissed_' + latestVer, '1'); modal.remove(); };
-    };
-    window.addEventListener('load', () => setTimeout(async () => {
-      try {
-        const r = await fetch(`${VERSION_URL}?t=${Date.now()}`, { cache: 'no-store' });
-        if (!r.ok) return;
-        const info = await r.json();
-        if (info?.version && info.version !== CURRENT_VERSION) showUpdateModal(info.version, info.apk_url || '');
-      } catch {}
-    }, 900));
-  })();
-  </script>
-</body>
-</html>
+      box
